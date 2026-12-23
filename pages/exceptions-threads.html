@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Exceptions and Threads | Java and SQL Interview Cheat Sheet</title>
+  <meta name="description" content="Java exceptions and threads: checked vs unchecked, try/catch/finally, thread basics, synchronized, Runnable vs Thread.">
+</head>
+<body id="top">
+  <a href="#main-content">Skip to main content</a>
+
+  <header>
+    <p><strong>Java and SQL Interview Cheat Sheet</strong></p>
+    <nav aria-label="Site navigation">
+      <ul>
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="core-java.html">Core Java</a></li>
+        <li><a href="oop.html">OOP</a></li>
+        <li><a href="collections.html">Collections</a></li>
+        <li><a href="exceptions-threads.html" aria-current="page">Exceptions &amp; Threads</a></li>
+        <li><a href="spring-boot.html">Spring Boot</a></li>
+        <li><a href="sql.html">SQL</a></li>
+        <li><a href="interview-qa.html">Interview Q&amp;A</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <h1>Exceptions and Threads</h1>
+    <p>How Java reports and handles errors, and the basics of running code on more than one thread at the same time.</p>
+
+    <nav aria-label="On this page">
+      <h2>Contents</h2>
+      <ol>
+        <li><a href="#checked-vs-unchecked">Checked vs unchecked exceptions</a></li>
+        <li><a href="#try-catch-finally">try, catch and finally</a></li>
+        <li><a href="#thread-basics">Thread basics</a></li>
+        <li><a href="#synchronized-keyword">synchronized</a></li>
+        <li><a href="#runnable-vs-thread">Runnable vs Thread</a></li>
+      </ol>
+    </nav>
+
+    <section id="checked-vs-unchecked">
+      <h2>Checked vs unchecked exceptions</h2>
+      <p>All exceptions descend from <code>Throwable</code>. <code>Error</code> represents serious JVM-level problems (such as <code>OutOfMemoryError</code> or <code>StackOverflowError</code>) that programs normally do not try to handle. <code>Exception</code> covers problems your code can reasonably handle. Subclasses of <code>RuntimeException</code> are <em>unchecked</em>; every other <code>Exception</code> is <em>checked</em>.</p>
+      <pre><code>Throwable
+  |-- Error                              (unchecked)
+  |-- Exception
+        |-- IOException, SQLException... (checked)
+        |-- RuntimeException             (unchecked)
+              |-- NullPointerException, IllegalArgumentException, ...</code></pre>
+      <table>
+        <caption>Checked compared with unchecked exceptions</caption>
+        <thead>
+          <tr>
+            <th scope="col"></th>
+            <th scope="col">Checked</th>
+            <th scope="col">Unchecked</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Parent class</th><td><code>Exception</code> (but not <code>RuntimeException</code>)</td><td><code>RuntimeException</code> (and <code>Error</code>)</td></tr>
+          <tr><th scope="row">Compiler check</th><td>Must be caught or declared with <code>throws</code></td><td>No requirement</td></tr>
+          <tr><th scope="row">Examples</th><td><code>IOException</code>, <code>SQLException</code>, <code>InterruptedException</code></td><td><code>NullPointerException</code>, <code>ArrayIndexOutOfBoundsException</code>, <code>IllegalArgumentException</code>, <code>ArithmeticException</code></td></tr>
+          <tr><th scope="row">Typical cause</th><td>External conditions that can fail (files, network, database)</td><td>Programming mistakes</td></tr>
+          <tr><th scope="row">Custom exception</th><td><code>extends Exception</code></td><td><code>extends RuntimeException</code></td></tr>
+        </tbody>
+      </table>
+      <p><code>throw</code> is the statement that throws an exception object; <code>throws</code> is the clause in a method signature that declares which checked exceptions the method may pass to its caller.</p>
+      <pre><code class="language-java">class InsufficientFundsException extends Exception {      // checked
+    InsufficientFundsException(String message) {
+        super(message);
+    }
+}
+
+class Account {
+    private double balance = 100.0;
+
+    void withdraw(double amount) throws InsufficientFundsException {   // declared with throws
+        if (amount &lt;= 0) {
+            throw new IllegalArgumentException("amount must be positive");   // unchecked
+        }
+        if (amount &gt; balance) {
+            throw new InsufficientFundsException("Balance too low");         // checked
+        }
+        balance -= amount;
+    }
+}
+
+public class ExceptionKindsDemo {
+    public static void main(String[] args) {
+        Account account = new Account();
+        try {
+            account.withdraw(500.0);
+        } catch (InsufficientFundsException e) {
+            System.out.println("Caught: " + e.getMessage());   // Caught: Balance too low
+        }
+    }
+}</code></pre>
+      <aside class="trap" aria-labelledby="trap-checked">
+        <h3 id="trap-checked">Common interview trap</h3>
+        <p>When you list several <code>catch</code> blocks, the most specific exception must come first. Putting <code>catch (Exception e)</code> before <code>catch (IOException e)</code> is a compile error because the second block could never run. Also avoid empty catch blocks; they silently hide bugs.</p>
+      </aside>
+    </section>
+
+    <section id="try-catch-finally">
+      <h2>try, catch and finally</h2>
+      <ul>
+        <li><code>try</code> holds the code that might fail.</li>
+        <li><code>catch</code> handles a specific exception type. Use <code>catch (A | B e)</code> to handle several unrelated types the same way.</li>
+        <li><code>finally</code> runs after the try and catch blocks whether or not an exception happened, and even if the try block returns. It is meant for cleanup.</li>
+        <li><em>try-with-resources</em> automatically closes any resource that implements <code>AutoCloseable</code>, so most cleanup does not need an explicit <code>finally</code>.</li>
+      </ul>
+      <pre><code class="language-java">import java.io.BufferedReader;
+import java.io.FileReader;
+import java.io.IOException;
+
+public class ReadFileDemo {
+    static String firstLine(String path) throws IOException {
+        try (BufferedReader reader = new BufferedReader(new FileReader(path))) {
+            return reader.readLine();      // reader is closed automatically
+        }
+    }
+
+    public static void main(String[] args) {
+        try {
+            System.out.println(firstLine("notes.txt"));
+        } catch (IOException e) {
+            System.out.println("Could not read file: " + e.getMessage());
+        } finally {
+            System.out.println("Done");    // always printed
+        }
+    }
+}</code></pre>
+      <aside class="trap" aria-labelledby="trap-finally">
+        <h3 id="trap-finally">Common interview trap</h3>
+        <p>A <code>return</code> inside <code>finally</code> overrides the earlier <code>return</code> (and even discards an exception):</p>
+        <pre><code class="language-java">static int trap() {
+    try {
+        return 1;
+    } finally {
+        return 2;    // the method returns 2
+    }
+}</code></pre>
+        <p>Also, <code>finally</code> does not run if the JVM exits first (for example <code>System.exit(0)</code> inside the try block) or the JVM crashes.</p>
+      </aside>
+    </section>
+
+    <section id="thread-basics">
+      <h2>Thread basics</h2>
+      <p>A <em>thread</em> is an independent path of execution inside a program. Every Java program starts with one thread, called <code>main</code>. You create more threads to do work at the same time. Calling <code>start()</code> asks the JVM to create a new thread and run the <code>run()</code> method on it.</p>
+      <table>
+        <caption>Thread states (the values of <code>Thread.State</code>)</caption>
+        <thead>
+          <tr>
+            <th scope="col">State</th>
+            <th scope="col">Meaning</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row"><code>NEW</code></th><td>Created but <code>start()</code> has not been called yet</td></tr>
+          <tr><th scope="row"><code>RUNNABLE</code></th><td>Running, or ready to run when the scheduler allows</td></tr>
+          <tr><th scope="row"><code>BLOCKED</code></th><td>Waiting to get a monitor lock, for example to enter a <code>synchronized</code> block</td></tr>
+          <tr><th scope="row"><code>WAITING</code></th><td>Waiting without a time limit, for example after <code>wait()</code> or <code>join()</code></td></tr>
+          <tr><th scope="row"><code>TIMED_WAITING</code></th><td>Waiting for a limited time, for example after <code>sleep(1000)</code></td></tr>
+          <tr><th scope="row"><code>TERMINATED</code></th><td>The <code>run()</code> method has finished</td></tr>
+        </tbody>
+      </table>
+      <p>Useful methods: <code>join()</code> waits for another thread to finish, <code>Thread.sleep(ms)</code> pauses the current thread, and <code>interrupt()</code> asks a thread to stop what it is doing. A <em>daemon</em> thread does not keep the JVM alive: the JVM can exit when only daemon threads remain.</p>
+      <pre><code class="language-java">public class StartVsRun {
+    public static void main(String[] args) throws InterruptedException {
+        Thread t = new Thread(() -&gt; System.out.println(Thread.currentThread().getName()));
+
+        t.run();     // prints "main": it just calls the method on the current thread
+        t.start();   // prints a new thread name such as Thread-0: a real new thread
+        t.join();    // wait for the new thread to finish
+    }
+}</code></pre>
+      <aside class="trap" aria-labelledby="trap-start">
+        <h3 id="trap-start">Common interview trap</h3>
+        <p>Calling <code>run()</code> directly does <em>not</em> start a thread; the code simply runs on the calling thread. Also, a thread can be started only once: calling <code>start()</code> a second time throws <code>IllegalThreadStateException</code>.</p>
+      </aside>
+    </section>
+
+    <section id="synchronized-keyword">
+      <h2>synchronized</h2>
+      <p>When several threads change the same data, results can be wrong because an operation like <code>count++</code> is really three steps (read, add, write) that can interleave. This is a <em>race condition</em>. <code>synchronized</code> lets only one thread at a time run a block or method that uses the same lock, and it also makes the changes visible to the next thread that takes that lock.</p>
+      <ul>
+        <li>A <code>synchronized</code> instance method locks on <code>this</code>.</li>
+        <li>A <code>synchronized</code> static method locks on the <code>Class</code> object.</li>
+        <li>A <code>synchronized (lockObject) { ... }</code> block locks on the object you choose and keeps the locked region small.</li>
+        <li>Alternatives for simple cases: <code>AtomicInteger</code> for atomic counters, and <code>volatile</code> for visibility of a single variable (<code>volatile</code> does not make <code>count++</code> atomic).</li>
+      </ul>
+      <pre><code class="language-java">public class CounterDemo {
+    static class Counter {
+        private int count = 0;
+
+        synchronized void increment() {   // locks on this
+            count++;
+        }
+
+        synchronized int get() {
+            return count;
+        }
+    }
+
+    public static void main(String[] args) throws InterruptedException {
+        Counter counter = new Counter();
+
+        Runnable task = () -&gt; {
+            for (int i = 0; i &lt; 1000; i++) {
+                counter.increment();
+            }
+        };
+
+        Thread t1 = new Thread(task);
+        Thread t2 = new Thread(task);
+        t1.start();
+        t2.start();
+        t1.join();
+        t2.join();
+
+        System.out.println(counter.get());   // 2000 every time
+    }
+}</code></pre>
+      <p>Remove the word <code>synchronized</code> from <code>increment()</code> and the output will often be less than 2000.</p>
+      <aside class="trap" aria-labelledby="trap-sync">
+        <h3 id="trap-sync">Common interview trap</h3>
+        <p>A synchronized instance method and a synchronized static method use <em>different</em> locks (<code>this</code> versus the <code>Class</code> object), so they do not block each other. Likewise, two threads that lock on two <em>different</em> objects are not protecting anything from one another.</p>
+      </aside>
+    </section>
+
+    <section id="runnable-vs-thread">
+      <h2>Runnable vs Thread</h2>
+      <p><code>Runnable</code> is an interface with one method, <code>run()</code>, that describes a <em>task</em>. <code>Thread</code> is a class that represents the <em>worker</em> that runs a task, and it implements <code>Runnable</code> itself. In practice you separate the two: write the task as a <code>Runnable</code> and hand it to a thread or, better, to a thread pool.</p>
+      <table>
+        <caption>Runnable compared with Thread</caption>
+        <thead>
+          <tr>
+            <th scope="col"></th>
+            <th scope="col">Implementing Runnable</th>
+            <th scope="col">Extending Thread</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Type</th><td>Interface</td><td>Class</td></tr>
+          <tr><th scope="row">Inheritance</th><td>Your class can still extend another class</td><td>Your class cannot extend anything else (single inheritance)</td></tr>
+          <tr><th scope="row">Design</th><td>Separates the task from how it runs</td><td>Mixes the task with the thread mechanism</td></tr>
+          <tr><th scope="row">Works with thread pools</th><td>Yes</td><td>Only because <code>Thread</code> is also a <code>Runnable</code>; not the intended use</td></tr>
+          <tr><th scope="row">Lambda friendly</th><td>Yes, <code>Runnable</code> is a functional interface</td><td>No</td></tr>
+        </tbody>
+      </table>
+      <p><code>Runnable.run()</code> returns nothing and cannot throw checked exceptions. If you need a result or a checked exception, use <code>Callable&lt;V&gt;</code> with an <code>ExecutorService</code>.</p>
+      <pre><code class="language-java">import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+class Worker extends Thread {                       // option 1: extend Thread
+    @Override
+    public void run() {
+        System.out.println("Thread subclass: " + getName());
+    }
+}
+
+class Task implements Runnable {                    // option 2: implement Runnable
+    @Override
+    public void run() {
+        System.out.println("Runnable: " + Thread.currentThread().getName());
+    }
+}
+
+public class ThreadStyles {
+    public static void main(String[] args) throws Exception {
+        new Worker().start();
+        new Thread(new Task()).start();
+        new Thread(() -&gt; System.out.println("Lambda Runnable")).start();
+
+        ExecutorService pool = Executors.newFixedThreadPool(2);   // option 3: Callable + pool
+        Future&lt;Integer&gt; result = pool.submit(() -&gt; 6 * 7);
+        System.out.println(result.get());                          // 42
+        pool.shutdown();
+    }
+}</code></pre>
+      <p>The three lines from the first three options may appear in any order, because the threads run independently.</p>
+      <aside class="trap" aria-labelledby="trap-runnable">
+        <h3 id="trap-runnable">Common interview trap</h3>
+        <p>Because <code>Thread</code> implements <code>Runnable</code>, you can pass a <code>Thread</code> object to another <code>Thread</code>'s constructor, but that is confusing and almost never a good idea. The usual correct answer to "Runnable or Thread?" is: implement <code>Runnable</code> (or <code>Callable</code>) because it keeps your single inheritance free and cleanly separates the task from the thread.</p>
+      </aside>
+    </section>
+
+    <nav aria-label="Previous and next page">
+      <ul>
+        <li>Previous: <a href="collections.html">Collections</a></li>
+        <li>Next: <a href="spring-boot.html">Spring Boot</a></li>
+      </ul>
+    </nav>
+  </main>
+
+  <footer>
+    <p>Java and SQL Interview Cheat Sheet &middot; <a href="#top">Back to top</a></p>
+  </footer>
+</body>
+</html>

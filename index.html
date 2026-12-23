@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Home | Java and SQL Interview Cheat Sheet</title>
+  <meta name="description" content="A multi-page study notes site for Java, Spring Boot and SQL interview preparation, written in plain HTML5.">
+</head>
+<body id="top">
+  <a href="#main-content">Skip to main content</a>
+
+  <header>
+    <p><strong>Java and SQL Interview Cheat Sheet</strong></p>
+    <nav aria-label="Site navigation">
+      <ul>
+        <li><a href="index.html" aria-current="page">Home</a></li>
+        <li><a href="pages/core-java.html">Core Java</a></li>
+        <li><a href="pages/oop.html">OOP</a></li>
+        <li><a href="pages/collections.html">Collections</a></li>
+        <li><a href="pages/exceptions-threads.html">Exceptions &amp; Threads</a></li>
+        <li><a href="pages/spring-boot.html">Spring Boot</a></li>
+        <li><a href="pages/sql.html">SQL</a></li>
+        <li><a href="pages/interview-qa.html">Interview Q&amp;A</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <h1>Java and SQL Interview Cheat Sheet</h1>
+    <p>Short, accurate study notes for the Java, Spring Boot and <abbr title="Structured Query Language">SQL</abbr> topics that come up again and again in interviews. Every topic page follows the same pattern: a short explanation, a code example, and a <em>Common interview trap</em> box that points out the mistake interviewers like to test.</p>
+
+    <nav aria-label="On this page">
+      <h2>Contents</h2>
+      <ol>
+        <li><a href="#how-to-use">How to use this site</a></li>
+        <li><a href="#all-pages">All pages</a></li>
+        <li><a href="#study-order">Suggested study order</a></li>
+        <li><a href="#project-structure">Project structure</a></li>
+        <li><a href="#faq">Quick questions about this site</a></li>
+      </ol>
+    </nav>
+
+    <section id="how-to-use">
+      <h2>How to use this site</h2>
+      <ol>
+        <li>Pick a topic from the navigation bar at the top of any page.</li>
+        <li>Read the short explanation, then read the code example slowly. Try to predict the output before you read the comments.</li>
+        <li>Read the <em>Common interview trap</em> box. These are the points where candidates most often slip.</li>
+        <li>Finish with the <a href="pages/interview-qa.html">Interview Q&amp;A</a> page. Say your answer out loud first, then open the answer to compare.</li>
+      </ol>
+      <p>Handy keys: press <kbd>Ctrl</kbd> + <kbd>F</kbd> to search inside a page, <kbd>Tab</kbd> to move between links, and <kbd>Enter</kbd> or <kbd>Space</kbd> to open or close a focused answer.</p>
+      <p>To try a Java example yourself you need a JDK installed. Save this file as <code>Hello.java</code>, open a terminal in the same folder, then type the two commands below one after the other.</p>
+      <pre><code>public class Hello {
+    public static void main(String[] args) {
+        System.out.println("Hello, interview!");
+    }
+}</code></pre>
+      <pre><code>javac Hello.java
+java Hello</code></pre>
+      <p>The first command compiles the file into <code>Hello.class</code>; the second runs it and prints <code>Hello, interview!</code>.</p>
+      <aside class="trap" aria-labelledby="trap-home">
+        <h3 id="trap-home">Common interview trap</h3>
+        <p>Memorising definitions is not enough. A typical interviewer asks "What is X?" and then immediately follows with "Show me a small example" or "What happens if...?". For every topic here, make sure you can write the example from memory and explain what it prints.</p>
+      </aside>
+    </section>
+
+    <section id="all-pages">
+      <h2>All pages</h2>
+      <table>
+        <caption>Every page in this site</caption>
+        <thead>
+          <tr>
+            <th scope="col">Page</th>
+            <th scope="col">What you will find</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row"><a href="pages/core-java.html">Core Java</a></th>
+            <td>JDK, JRE and JVM; data types; String vs StringBuilder; <code>==</code> vs <code>equals()</code>; <code>static</code>; <code>final</code>; pass by value</td>
+          </tr>
+          <tr>
+            <th scope="row"><a href="pages/oop.html">OOP</a></th>
+            <td>The four pillars; overloading vs overriding; abstract class vs interface; constructors; <code>this</code> and <code>super</code></td>
+          </tr>
+          <tr>
+            <th scope="row"><a href="pages/collections.html">Collections</a></th>
+            <td>List, Set and Map overview; ArrayList vs LinkedList; HashMap vs TreeMap vs LinkedHashMap; how HashMap works; fail-fast iterators</td>
+          </tr>
+          <tr>
+            <th scope="row"><a href="pages/exceptions-threads.html">Exceptions &amp; Threads</a></th>
+            <td>Checked vs unchecked exceptions; try/catch/finally; thread basics; <code>synchronized</code>; Runnable vs Thread</td>
+          </tr>
+          <tr>
+            <th scope="row"><a href="pages/spring-boot.html">Spring Boot</a></th>
+            <td>What Spring Boot is; IoC and dependency injection; key annotations; layered architecture; REST verbs</td>
+          </tr>
+          <tr>
+            <th scope="row"><a href="pages/sql.html">SQL</a></th>
+            <td>DDL, DML and DCL; constraints; all join types; GROUP BY and HAVING; WHERE vs HAVING; subqueries; indexes; normalization (1NF to 3NF)</td>
+          </tr>
+          <tr>
+            <th scope="row"><a href="pages/interview-qa.html">Interview Q&amp;A</a></th>
+            <td>30 interview questions grouped by topic, with answers hidden until you open them</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="study-order">
+      <h2>Suggested study order</h2>
+      <ol>
+        <li><a href="pages/core-java.html">Core Java</a>: everything else builds on it.</li>
+        <li><a href="pages/oop.html">OOP</a>: the vocabulary of every Java interview.</li>
+        <li><a href="pages/collections.html">Collections</a>: the most frequently asked topic after OOP.</li>
+        <li><a href="pages/exceptions-threads.html">Exceptions &amp; Threads</a>.</li>
+        <li><a href="pages/sql.html">SQL</a>: independent of Java, so it can be studied in parallel.</li>
+        <li><a href="pages/spring-boot.html">Spring Boot</a>: easier once annotations, interfaces and OOP are comfortable.</li>
+        <li><a href="pages/interview-qa.html">Interview Q&amp;A</a>: use it as a self-test at the end.</li>
+      </ol>
+    </section>
+
+    <section id="project-structure">
+      <h2>Project structure</h2>
+      <p>The home page lives in the project root and the other seven pages live in the <code>pages</code> folder. That is why the navigation links on this page start with <code>pages/</code>, while the links inside the <code>pages</code> folder use <code>../index.html</code> to climb back up to the home page.</p>
+      <pre><code>java-sql-cheatsheet/
+  index.html
+  pages/
+    core-java.html
+    oop.html
+    collections.html
+    exceptions-threads.html
+    spring-boot.html
+    sql.html
+    interview-qa.html
+  README.md
+  .gitignore</code></pre>
+    </section>
+
+    <section id="faq">
+      <h2>Quick questions about this site</h2>
+      <details>
+        <summary>Do I need to install anything to read it?</summary>
+        <p>No. Open <code>index.html</code> in any modern web browser. You only need a JDK if you want to run the Java examples, and a relational database (for example MySQL or PostgreSQL) if you want to run the SQL examples.</p>
+      </details>
+      <details>
+        <summary>Why is there no styling or JavaScript?</summary>
+        <p>The site is plain HTML5 on purpose. It keeps the focus on content and document structure, and the browser's default styles are used. The project README explains how to add styling or a search box later.</p>
+      </details>
+      <details>
+        <summary>Are the SQL examples tied to one database?</summary>
+        <p>They use common, widely supported SQL. A few details differ between databases (for example <code>FULL OUTER JOIN</code> support and how to limit rows). Those places are flagged on the SQL page.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    <p>Java and SQL Interview Cheat Sheet &middot; <a href="#top">Back to top</a></p>
+  </footer>
+</body>
+</html>

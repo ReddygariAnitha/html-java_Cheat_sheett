@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Interview Q&amp;A | Java and SQL Interview Cheat Sheet</title>
+  <meta name="description" content="30 Java, Spring Boot and SQL interview questions grouped by topic, with answers hidden until opened.">
+</head>
+<body id="top">
+  <a href="#main-content">Skip to main content</a>
+
+  <header>
+    <p><strong>Java and SQL Interview Cheat Sheet</strong></p>
+    <nav aria-label="Site navigation">
+      <ul>
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="core-java.html">Core Java</a></li>
+        <li><a href="oop.html">OOP</a></li>
+        <li><a href="collections.html">Collections</a></li>
+        <li><a href="exceptions-threads.html">Exceptions &amp; Threads</a></li>
+        <li><a href="spring-boot.html">Spring Boot</a></li>
+        <li><a href="sql.html">SQL</a></li>
+        <li><a href="interview-qa.html" aria-current="page">Interview Q&amp;A</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <h1>Interview Q&amp;A</h1>
+    <p>30 questions in six groups. Say your answer out loud first, then click the question to compare. Press <kbd>Enter</kbd> or <kbd>Space</kbd> on a focused question to open it.</p>
+
+    <nav aria-label="On this page">
+      <h2>Contents</h2>
+      <ol>
+        <li><a href="#qa-core-java">Core Java (Q1 to Q5)</a></li>
+        <li><a href="#qa-oop">OOP (Q6 to Q10)</a></li>
+        <li><a href="#qa-collections">Collections (Q11 to Q15)</a></li>
+        <li><a href="#qa-exceptions-threads">Exceptions and Threads (Q16 to Q20)</a></li>
+        <li><a href="#qa-spring-boot">Spring Boot (Q21 to Q25)</a></li>
+        <li><a href="#qa-sql">SQL (Q26 to Q30)</a></li>
+      </ol>
+    </nav>
+
+    <section id="qa-core-java">
+      <h2>Core Java</h2>
+      <details>
+        <summary>Q1. What is the difference between JDK, JRE and JVM?</summary>
+        <p>The JVM runs bytecode. The JRE is the JVM plus the standard class libraries. The JDK is the JRE plus development tools such as the <code>javac</code> compiler. See <a href="core-java.html#jdk-jre-jvm">JDK, JRE and JVM</a>.</p>
+      </details>
+      <details>
+        <summary>Q2. Why is String immutable, and what are the benefits?</summary>
+        <p>Once created, a String's characters never change. Benefits: strings can be shared safely in the string pool, they are thread-safe, they are safe as <code>HashMap</code> keys because the hash code does not change, and they are safer to pass around for things like file names and connection details.</p>
+      </details>
+      <details>
+        <summary>Q3. What is the difference between == and equals()?</summary>
+        <p><code>==</code> compares primitive values, or object references (identity). <code>equals()</code> compares content when the class overrides it, as <code>String</code> does. If you override <code>equals()</code>, also override <code>hashCode()</code>. See <a href="core-java.html#equals-vs-double-equals">== vs equals()</a>.</p>
+      </details>
+      <details>
+        <summary>Q4. Is Java pass by value or pass by reference?</summary>
+        <p>Always pass by value. For objects, the value that is copied is the reference, so a method can change the object's state but cannot re-point the caller's variable.</p>
+      </details>
+      <details>
+        <summary>Q5. What does the final keyword do on a variable, a method and a class?</summary>
+        <p>A final variable can be assigned only once (a final reference can still point to a changeable object). A final method cannot be overridden. A final class cannot be extended.</p>
+      </details>
+    </section>
+
+    <section id="qa-oop">
+      <h2>OOP</h2>
+      <details>
+        <summary>Q6. Name the four pillars of OOP.</summary>
+        <p>Encapsulation, inheritance, polymorphism and abstraction. See <a href="oop.html#four-pillars">The four pillars</a>.</p>
+      </details>
+      <details>
+        <summary>Q7. What is the difference between method overloading and overriding?</summary>
+        <p>Overloading: same name, different parameters, resolved at compile time. Overriding: a subclass replaces an inherited method with the same signature, resolved at runtime based on the actual object type.</p>
+      </details>
+      <details>
+        <summary>Q8. When would you choose an abstract class over an interface?</summary>
+        <p>Choose an abstract class when closely related classes share state or code (fields, constructors, non-public methods). Choose an interface for a capability that unrelated classes can adopt, or when a class must have several such contracts, since a class can implement many interfaces but extend only one class.</p>
+      </details>
+      <details>
+        <summary>Q9. Can an abstract class have a constructor?</summary>
+        <p>Yes. It cannot be instantiated directly, but its constructor runs when a subclass object is created, through <code>super(...)</code>.</p>
+      </details>
+      <details>
+        <summary>Q10. What happens if you define a parameterised constructor and no no-argument constructor?</summary>
+        <p>The compiler no longer adds the default constructor, so <code>new ClassName()</code> fails to compile unless you write a no-argument constructor yourself. Subclasses must also call the parent's parameterised constructor explicitly with <code>super(...)</code>.</p>
+      </details>
+    </section>
+
+    <section id="qa-collections">
+      <h2>Collections</h2>
+      <details>
+        <summary>Q11. What is the difference between List, Set and Map?</summary>
+        <p>A List is ordered and allows duplicates. A Set holds no duplicates. A Map stores unique keys mapped to values and is not part of the <code>Collection</code> interface hierarchy.</p>
+      </details>
+      <details>
+        <summary>Q12. ArrayList or LinkedList: which do you use by default and why?</summary>
+        <p>ArrayList. Index access is O(1) and its memory layout is compact. LinkedList access by index is O(n), and its O(1) insert needs you to already be at the position. See <a href="collections.html#arraylist-vs-linkedlist">ArrayList vs LinkedList</a>.</p>
+      </details>
+      <details>
+        <summary>Q13. How does HashMap work internally?</summary>
+        <p>It is an array of buckets. The key's <code>hashCode()</code> picks a bucket; <code>equals()</code> finds the exact key within that bucket. Colliding entries share a bucket. The table doubles when it passes capacity times load factor (default 0.75). See <a href="collections.html#how-hashmap-works">How HashMap works</a>.</p>
+      </details>
+      <details>
+        <summary>Q14. What is the difference between HashMap, LinkedHashMap and TreeMap?</summary>
+        <p>HashMap has no guaranteed order and O(1) average operations. LinkedHashMap keeps insertion order. TreeMap keeps keys sorted, with O(log n) operations.</p>
+      </details>
+      <details>
+        <summary>Q15. What is a fail-fast iterator?</summary>
+        <p>An iterator that throws <code>ConcurrentModificationException</code> (on a best-effort basis) if the collection is structurally modified during iteration by anything other than the iterator's own <code>remove()</code>.</p>
+      </details>
+    </section>
+
+    <section id="qa-exceptions-threads">
+      <h2>Exceptions and Threads</h2>
+      <details>
+        <summary>Q16. What is the difference between checked and unchecked exceptions?</summary>
+        <p>Checked exceptions (subclasses of <code>Exception</code> other than <code>RuntimeException</code>) must be caught or declared with <code>throws</code>. Unchecked exceptions (<code>RuntimeException</code> and <code>Error</code> subclasses) need no such handling.</p>
+      </details>
+      <details>
+        <summary>Q17. Does finally always run?</summary>
+        <p>Almost always. It runs whether or not an exception occurred, even after a <code>return</code> in try. It does not run if the JVM exits first (for example <code>System.exit()</code>) or crashes.</p>
+      </details>
+      <details>
+        <summary>Q18. What is the difference between start() and run()?</summary>
+        <p><code>start()</code> creates a new thread that then calls <code>run()</code>. Calling <code>run()</code> directly just executes it on the current thread.</p>
+      </details>
+      <details>
+        <summary>Q19. What does synchronized do?</summary>
+        <p>It lets only one thread at a time run code guarded by the same lock, preventing race conditions, and it makes changes visible to the next thread that takes the lock. Instance methods lock on <code>this</code>; static methods lock on the <code>Class</code> object.</p>
+      </details>
+      <details>
+        <summary>Q20. Runnable or Thread: which should you use?</summary>
+        <p>Implement <code>Runnable</code> (or <code>Callable</code> when you need a result). It keeps your single inheritance free and separates the task from the thread, and it works with thread pools.</p>
+      </details>
+    </section>
+
+    <section id="qa-spring-boot">
+      <h2>Spring Boot</h2>
+      <details>
+        <summary>Q21. What is Spring Boot and how is it different from Spring?</summary>
+        <p>Spring Boot is built on the Spring Framework. It adds starters, auto-configuration and an embedded server so you can run an application with minimal setup. It does not replace Spring.</p>
+      </details>
+      <details>
+        <summary>Q22. What are IoC and dependency injection?</summary>
+        <p>IoC means the container, not your code, creates and wires objects. Dependency injection is how that happens: the container passes dependencies in, through the constructor (preferred), a setter or a field.</p>
+      </details>
+      <details>
+        <summary>Q23. What does @SpringBootApplication consist of?</summary>
+        <p><code>@SpringBootConfiguration</code>, <code>@EnableAutoConfiguration</code> and <code>@ComponentScan</code>.</p>
+      </details>
+      <details>
+        <summary>Q24. What is the difference between @Controller and @RestController?</summary>
+        <p><code>@RestController</code> is <code>@Controller</code> plus <code>@ResponseBody</code>, so return values are written to the response body (usually JSON) instead of being treated as view names.</p>
+      </details>
+      <details>
+        <summary>Q25. What is the difference between PUT and POST?</summary>
+        <p>POST typically creates a resource and is not idempotent. PUT replaces a resource at a known URL and is idempotent: repeating it leaves the same state.</p>
+      </details>
+    </section>
+
+    <section id="qa-sql">
+      <h2>SQL</h2>
+      <details>
+        <summary>Q26. What is the difference between DELETE, TRUNCATE and DROP?</summary>
+        <p>DELETE removes chosen rows (supports WHERE). TRUNCATE removes all rows and keeps the table. DROP removes the table itself.</p>
+      </details>
+      <details>
+        <summary>Q27. What is the difference between WHERE and HAVING?</summary>
+        <p>WHERE filters rows before grouping and cannot use aggregates. HAVING filters groups after <code>GROUP BY</code> and can use aggregates.</p>
+      </details>
+      <details>
+        <summary>Q28. Explain INNER, LEFT, RIGHT and FULL joins.</summary>
+        <p>INNER keeps matching rows only. LEFT keeps all left rows. RIGHT keeps all right rows. FULL keeps all rows from both tables. Non-matching sides are filled with <code>NULL</code>. See <a href="sql.html#joins">All join types</a>.</p>
+      </details>
+      <details>
+        <summary>Q29. Why can NOT IN return no rows?</summary>
+        <p>If the subquery returns any <code>NULL</code>, <code>NOT IN</code> can never be true. Use <code>NOT EXISTS</code>, or filter out the NULLs.</p>
+      </details>
+      <details>
+        <summary>Q30. What is normalization? Explain 1NF, 2NF and 3NF.</summary>
+        <p>Organising tables to reduce duplication. 1NF: atomic values, no repeating groups. 2NF: 1NF plus no partial dependency on part of a composite key. 3NF: 2NF plus no transitive dependency between non-key columns. See <a href="sql.html#normalization">Normalization</a>.</p>
+      </details>
+    </section>
+
+    <aside class="trap" aria-labelledby="trap-qa">
+      <h3 id="trap-qa">Common interview trap</h3>
+      <p>Reciting a memorised answer without an example. For each question here, be ready for the follow-up "show me in code" or "what happens if...?".</p>
+    </aside>
+
+    <pre><code class="language-java">// Warm-up: say what this prints before you run it
+String a = "hi";
+String b = new String("hi");
+System.out.println(a == b);       // false
+System.out.println(a.equals(b));  // true</code></pre>
+
+    <nav aria-label="Previous and next page">
+      <ul>
+        <li>Previous: <a href="sql.html">SQL</a></li>
+        <li>Back to <a href="../index.html">Home</a></li>
+      </ul>
+    </nav>
+  </main>
+
+  <footer>
+    <p>Java and SQL Interview Cheat Sheet &middot; <a href="#top">Back to top</a></p>
+  </footer>
+</body>
+</html>

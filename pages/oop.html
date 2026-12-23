@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OOP | Java and SQL Interview Cheat Sheet</title>
+  <meta name="description" content="Object-oriented programming in Java: the four pillars, overloading vs overriding, abstract class vs interface, constructors, this and super.">
+</head>
+<body id="top">
+  <a href="#main-content">Skip to main content</a>
+
+  <header>
+    <p><strong>Java and SQL Interview Cheat Sheet</strong></p>
+    <nav aria-label="Site navigation">
+      <ul>
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="core-java.html">Core Java</a></li>
+        <li><a href="oop.html" aria-current="page">OOP</a></li>
+        <li><a href="collections.html">Collections</a></li>
+        <li><a href="exceptions-threads.html">Exceptions &amp; Threads</a></li>
+        <li><a href="spring-boot.html">Spring Boot</a></li>
+        <li><a href="sql.html">SQL</a></li>
+        <li><a href="interview-qa.html">Interview Q&amp;A</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <h1>Object-Oriented Programming (OOP)</h1>
+    <p><abbr title="Object-Oriented Programming">OOP</abbr> organises code around objects that combine data and behaviour. This page covers the four pillars and the comparisons interviewers ask about most: overloading vs overriding, and abstract class vs interface.</p>
+
+    <nav aria-label="On this page">
+      <h2>Contents</h2>
+      <ol>
+        <li><a href="#four-pillars">The four pillars of OOP</a></li>
+        <li><a href="#overloading-vs-overriding">Overloading vs overriding</a></li>
+        <li><a href="#abstract-vs-interface">Abstract class vs interface</a></li>
+        <li><a href="#constructors">Constructors</a></li>
+        <li><a href="#this-and-super">this and super</a></li>
+      </ol>
+    </nav>
+
+    <section id="four-pillars">
+      <h2>The four pillars of OOP</h2>
+      <article>
+        <h3>Encapsulation</h3>
+        <p>Keep data and the methods that work on it together in one class, and hide the internal state behind <code>private</code> fields. Outside code uses public methods, so the class can protect its own rules, for example "a radius must be positive".</p>
+      </article>
+      <article>
+        <h3>Inheritance</h3>
+        <p>A class can reuse and extend another class with <code>extends</code>, creating an "is-a" relationship. A Java class can extend only one class, but it can implement many interfaces.</p>
+      </article>
+      <article>
+        <h3>Polymorphism</h3>
+        <p>"Many forms": code written against a parent type works with any subtype. <em>Compile-time</em> polymorphism is method overloading; <em>runtime</em> polymorphism is method overriding, where the JVM picks the method based on the actual object type.</p>
+      </article>
+      <article>
+        <h3>Abstraction</h3>
+        <p>Expose <em>what</em> something does and hide <em>how</em> it does it. In Java this is done with abstract classes and interfaces.</p>
+      </article>
+      <pre><code class="language-java">// Abstraction: callers know WHAT a Shape does, not HOW
+abstract class Shape {
+    abstract double area();
+}
+
+// Inheritance: Circle IS-A Shape
+class Circle extends Shape {
+    private final double radius;          // Encapsulation: private state
+
+    Circle(double radius) {
+        if (radius &lt;= 0) {
+            throw new IllegalArgumentException("radius must be positive");
+        }
+        this.radius = radius;
+    }
+
+    @Override
+    double area() {
+        return Math.PI * radius * radius;
+    }
+}
+
+class Rectangle extends Shape {
+    private final double width;
+    private final double height;
+
+    Rectangle(double width, double height) {
+        this.width = width;
+        this.height = height;
+    }
+
+    @Override
+    double area() {
+        return width * height;
+    }
+}
+
+public class PillarsDemo {
+    public static void main(String[] args) {
+        // Polymorphism: one reference type, many behaviours
+        Shape[] shapes = { new Circle(1.0), new Rectangle(2.0, 3.0) };
+        for (Shape s : shapes) {
+            System.out.println(s.area());   // 3.141592653589793 then 6.0
+        }
+    }
+}</code></pre>
+      <aside class="trap" aria-labelledby="trap-pillars">
+        <h3 id="trap-pillars">Common interview trap</h3>
+        <p>Treating encapsulation and abstraction as the same thing. Abstraction is a design idea about hiding complexity behind a simple contract (<em>what</em>). Encapsulation is about bundling data with methods and restricting direct access to it (<em>protecting state</em>). Also, encapsulation is not just "generate getters and setters for every field", because that exposes the state again.</p>
+      </aside>
+    </section>
+
+    <section id="overloading-vs-overriding">
+      <h2>Overloading vs overriding</h2>
+      <p><strong>Overloading</strong> means several methods with the same name but different parameter lists. <strong>Overriding</strong> means a subclass provides its own version of a method it inherited, with the same signature.</p>
+      <table>
+        <caption>Method overloading compared with method overriding</caption>
+        <thead>
+          <tr>
+            <th scope="col"></th>
+            <th scope="col">Overloading</th>
+            <th scope="col">Overriding</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Meaning</th><td>Same name, different parameters</td><td>Same name and same parameters as the parent method</td></tr>
+          <tr><th scope="row">Where</th><td>In the same class or in a subclass</td><td>In a subclass (or an implementing class)</td></tr>
+          <tr><th scope="row">Parameter list</th><td>Must differ in number, type or order</td><td>Must be the same</td></tr>
+          <tr><th scope="row">Return type</th><td>May differ, but cannot be the only difference</td><td>Same, or a subtype of it (covariant return)</td></tr>
+          <tr><th scope="row">Access modifier</th><td>Any</td><td>Cannot be more restrictive than the parent method</td></tr>
+          <tr><th scope="row">Checked exceptions</th><td>Any</td><td>Cannot throw broader checked exceptions than the parent method</td></tr>
+          <tr><th scope="row">Resolved</th><td>At compile time (static binding)</td><td>At runtime (dynamic dispatch)</td></tr>
+          <tr><th scope="row"><code>static</code>, <code>private</code>, <code>final</code> methods</th><td>Can be overloaded</td><td>Cannot be overridden (a static method is hidden, not overridden)</td></tr>
+          <tr><th scope="row">Kind of polymorphism</th><td>Compile-time</td><td>Runtime</td></tr>
+        </tbody>
+      </table>
+      <pre><code class="language-java">class Calculator {
+    int add(int a, int b)             { return a + b; }
+    double add(double a, double b)    { return a + b; }       // overload: different types
+    int add(int a, int b, int c)      { return a + b + c; }   // overload: different count
+}
+
+class Animal {
+    void speak() { System.out.println("Some sound"); }
+}
+
+class Dog extends Animal {
+    @Override                                                  // compiler checks the override
+    void speak() { System.out.println("Woof"); }
+}
+
+public class OverrideDemo {
+    public static void main(String[] args) {
+        Calculator calc = new Calculator();
+        System.out.println(calc.add(2, 3));       // 5     (int version chosen at compile time)
+        System.out.println(calc.add(2.5, 3.5));   // 6.0   (double version)
+
+        Animal pet = new Dog();                   // reference type Animal, object type Dog
+        pet.speak();                              // Woof  (chosen at runtime from the object type)
+    }
+}</code></pre>
+      <aside class="trap" aria-labelledby="trap-override">
+        <h3 id="trap-override">Common interview trap</h3>
+        <p>Static methods are not overridden, they are hidden, so the reference type decides which one runs:</p>
+        <pre><code class="language-java">class Parent { static void hello() { System.out.println("Parent"); } }
+class Child extends Parent { static void hello() { System.out.println("Child"); } }
+
+Parent p = new Child();
+p.hello();   // prints Parent, not Child</code></pre>
+        <p>Also, changing only the return type does not create an overload; the compiler reports a duplicate method.</p>
+      </aside>
+    </section>
+
+    <section id="abstract-vs-interface">
+      <h2>Abstract class vs interface</h2>
+      <p>Both define a contract that other classes must fulfil, and neither can be instantiated directly. An <em>abstract class</em> is a partly finished class meant as a base for closely related subclasses. An <em>interface</em> describes a capability that unrelated classes can share.</p>
+      <table>
+        <caption>Abstract class compared with interface</caption>
+        <thead>
+          <tr>
+            <th scope="col">Feature</th>
+            <th scope="col">Abstract class</th>
+            <th scope="col">Interface</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Keyword</th><td><code>abstract class</code>, extended with <code>extends</code></td><td><code>interface</code>, implemented with <code>implements</code></td></tr>
+          <tr><th scope="row">Methods</th><td>Abstract and concrete methods</td><td>Abstract methods, plus <code>default</code>, <code>static</code> and <code>private</code> methods with bodies</td></tr>
+          <tr><th scope="row">Fields</th><td>Instance fields of any access level, static fields</td><td>Only constants: every field is implicitly <code>public static final</code></td></tr>
+          <tr><th scope="row">Constructors</th><td>Yes (run through <code>super(...)</code> from subclasses)</td><td>No</td></tr>
+          <tr><th scope="row">Inheritance</th><td>A class can extend only one abstract class</td><td>A class can implement many interfaces; an interface can extend many interfaces</td></tr>
+          <tr><th scope="row">Method access</th><td>Any access modifier</td><td>Abstract, default and static methods are implicitly <code>public</code></td></tr>
+          <tr><th scope="row">State</th><td>Can hold per-object state</td><td>Cannot hold per-object state</td></tr>
+          <tr><th scope="row">Choose it when</th><td>Related classes share code or state</td><td>You want a capability or contract that unrelated classes can adopt</td></tr>
+        </tbody>
+      </table>
+      <p>Default methods in interfaces were added in Java 8. If a class inherits two default methods with the same signature from two interfaces, it must override the method and can pick one with <code>InterfaceName.super.method()</code>.</p>
+      <pre><code class="language-java">interface Payable {
+    double calculatePay();                 // implicitly public and abstract
+
+    default String currency() {            // default method with a body
+        return "USD";
+    }
+}
+
+abstract class Employee implements Payable {
+    private final String name;
+
+    Employee(String name) {                // abstract classes can have constructors
+        this.name = name;
+    }
+
+    String getName() {
+        return name;
+    }
+
+    abstract String role();                // every concrete subclass must implement this
+}
+
+class Developer extends Employee {
+    Developer(String name) {
+        super(name);
+    }
+
+    @Override
+    String role() {
+        return "Developer";
+    }
+
+    @Override
+    public double calculatePay() {         // must be public: it implements an interface method
+        return 50000.0;
+    }
+}
+
+public class ContractDemo {
+    public static void main(String[] args) {
+        Employee e = new Developer("Asha");
+        System.out.println(e.getName() + " is a " + e.role());  // Asha is a Developer
+        System.out.println(e.calculatePay() + " " + e.currency()); // 50000.0 USD
+    }
+}</code></pre>
+      <aside class="trap" aria-labelledby="trap-abstract">
+        <h3 id="trap-abstract">Common interview trap</h3>
+        <p>"An abstract class cannot have a constructor because it cannot be instantiated" is wrong. It can, and the constructor runs when a subclass object is created. Another outdated answer is "interfaces cannot have method bodies": since Java 8 they can, through <code>default</code> and <code>static</code> methods.</p>
+      </aside>
+    </section>
+
+    <section id="constructors">
+      <h2>Constructors</h2>
+      <p>A constructor initialises a new object. It has the same name as the class and no return type, and it runs when you use <code>new</code>.</p>
+      <ul>
+        <li>If you write no constructor, the compiler adds a default no-argument constructor. As soon as you write any constructor, the compiler stops adding it.</li>
+        <li>Constructors can be overloaded, but they are not inherited and cannot be <code>abstract</code>, <code>static</code> or <code>final</code>.</li>
+        <li><code>this(...)</code> calls another constructor in the same class; <code>super(...)</code> calls a parent constructor. Classically the call must be the first statement of the constructor.</li>
+        <li>If you do not write <code>super(...)</code>, the compiler inserts <code>super()</code> for you, so the parent class needs an accessible no-argument constructor.</li>
+      </ul>
+      <article>
+        <h3>Constructor chaining example</h3>
+        <pre><code class="language-java">class Person {
+    private final String name;
+    private final int age;
+
+    Person() {
+        this("Unknown", 0);              // chaining: calls the 2-argument constructor
+    }
+
+    Person(String name, int age) {
+        this.name = name;
+        this.age = age;
+    }
+
+    String getName() { return name; }
+    int getAge()     { return age; }
+}
+
+class Student extends Person {
+    private final String school;
+
+    Student(String name, int age, String school) {
+        super(name, age);                // the parent part is built first
+        this.school = school;
+    }
+
+    String getSchool() { return school; }
+}</code></pre>
+      </article>
+      <aside class="trap" aria-labelledby="trap-constructors">
+        <h3 id="trap-constructors">Common interview trap</h3>
+        <p>Adding a parameterised constructor makes <code>new Person()</code> stop compiling unless you also write the no-argument one yourself. The same thing breaks subclasses: if the parent has only a parameterised constructor, every subclass constructor must call <code>super(...)</code> explicitly. (The "must be the first statement" rule is the classic one; check the Java Language Specification for your Java version, since newer versions have been relaxing it.)</p>
+      </aside>
+    </section>
+
+    <section id="this-and-super">
+      <h2>this and super</h2>
+      <table>
+        <caption>this compared with super</caption>
+        <thead>
+          <tr>
+            <th scope="col">Keyword</th>
+            <th scope="col">Refers to</th>
+            <th scope="col">Common uses</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row"><code>this</code></th>
+            <td>The current object</td>
+            <td>Tell a field from a parameter with the same name (<code>this.name = name</code>); call another constructor with <code>this(...)</code>; pass the current object to another method</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>super</code></th>
+            <td>The parent-class part of the current object</td>
+            <td>Call a parent constructor with <code>super(...)</code>; call an overridden parent method with <code>super.method()</code>; reach a parent field hidden by a field of the same name</td>
+          </tr>
+        </tbody>
+      </table>
+      <pre><code class="language-java">class Vehicle {
+    String type = "Vehicle";
+
+    void describe() {
+        System.out.println("I am a " + type);
+    }
+}
+
+class Car extends Vehicle {
+    String type = "Car";                 // hides the parent field (avoid this in real code)
+
+    @Override
+    void describe() {
+        System.out.println(this.type);   // Car
+        System.out.println(super.type);  // Vehicle
+        super.describe();                // I am a Vehicle
+    }
+}
+
+public class ThisSuperDemo {
+    public static void main(String[] args) {
+        new Car().describe();
+    }
+}</code></pre>
+      <aside class="trap" aria-labelledby="trap-this">
+        <h3 id="trap-this">Common interview trap</h3>
+        <p>Fields are not polymorphic; only methods are. With <code>Vehicle v = new Car();</code>, the expression <code>v.type</code> gives <code>"Vehicle"</code> because field access is decided by the reference type. Also, <code>this</code> and <code>super</code> cannot be used in a static context.</p>
+      </aside>
+    </section>
+
+    <nav aria-label="Previous and next page">
+      <ul>
+        <li>Previous: <a href="core-java.html">Core Java</a></li>
+        <li>Next: <a href="collections.html">Collections</a></li>
+      </ul>
+    </nav>
+  </main>
+
+  <footer>
+    <p>Java and SQL Interview Cheat Sheet &middot; <a href="#top">Back to top</a></p>
+  </footer>
+</body>
+</html>

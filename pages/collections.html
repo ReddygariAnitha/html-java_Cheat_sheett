@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Collections | Java and SQL Interview Cheat Sheet</title>
+  <meta name="description" content="Java Collections interview notes: List, Set and Map, ArrayList vs LinkedList, HashMap vs TreeMap vs LinkedHashMap, how HashMap works, fail-fast iterators.">
+</head>
+<body id="top">
+  <a href="#main-content">Skip to main content</a>
+
+  <header>
+    <p><strong>Java and SQL Interview Cheat Sheet</strong></p>
+    <nav aria-label="Site navigation">
+      <ul>
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="core-java.html">Core Java</a></li>
+        <li><a href="oop.html">OOP</a></li>
+        <li><a href="collections.html" aria-current="page">Collections</a></li>
+        <li><a href="exceptions-threads.html">Exceptions &amp; Threads</a></li>
+        <li><a href="spring-boot.html">Spring Boot</a></li>
+        <li><a href="sql.html">SQL</a></li>
+        <li><a href="interview-qa.html">Interview Q&amp;A</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <h1>Collections</h1>
+    <p>The Java Collections Framework (in the <code>java.util</code> package) gives you ready-made data structures. Interviews focus on choosing the right one and on how <code>HashMap</code> works.</p>
+
+    <nav aria-label="On this page">
+      <h2>Contents</h2>
+      <ol>
+        <li><a href="#overview">List, Set and Map overview</a></li>
+        <li><a href="#arraylist-vs-linkedlist">ArrayList vs LinkedList</a></li>
+        <li><a href="#map-comparison">HashMap vs TreeMap vs LinkedHashMap</a></li>
+        <li><a href="#how-hashmap-works">How HashMap works</a></li>
+        <li><a href="#fail-fast">Fail-fast iterators</a></li>
+      </ol>
+    </nav>
+
+    <section id="overview">
+      <h2>List, Set and Map overview</h2>
+      <p>A <strong>List</strong> keeps elements in order and allows duplicates. A <strong>Set</strong> holds no duplicates. A <strong>Map</strong> stores key-value pairs with unique keys. A <strong>Queue</strong> holds elements for processing, usually first in, first out. Note that <code>Map</code> is <em>not</em> part of the <code>Collection</code> hierarchy.</p>
+      <pre><code>Iterable
+  |-- Collection
+        |-- List     ArrayList, LinkedList
+        |-- Set      HashSet, LinkedHashSet, TreeSet
+        |-- Queue    ArrayDeque, PriorityQueue, LinkedList
+
+Map (separate hierarchy)   HashMap, LinkedHashMap, TreeMap</code></pre>
+      <table>
+        <caption>The main collection types</caption>
+        <thead>
+          <tr>
+            <th scope="col">Type</th>
+            <th scope="col">Order</th>
+            <th scope="col">Duplicates</th>
+            <th scope="col">Common implementations</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">List</th>
+            <td>Keeps insertion order; elements have an index</td>
+            <td>Allowed</td>
+            <td><code>ArrayList</code>, <code>LinkedList</code></td>
+          </tr>
+          <tr>
+            <th scope="row">Set</th>
+            <td><code>HashSet</code>: no guaranteed order; <code>LinkedHashSet</code>: insertion order; <code>TreeSet</code>: sorted</td>
+            <td>Not allowed</td>
+            <td><code>HashSet</code>, <code>LinkedHashSet</code>, <code>TreeSet</code></td>
+          </tr>
+          <tr>
+            <th scope="row">Map</th>
+            <td><code>HashMap</code>: no guaranteed order; <code>LinkedHashMap</code>: insertion order; <code>TreeMap</code>: sorted by key</td>
+            <td>Keys must be unique; values may repeat</td>
+            <td><code>HashMap</code>, <code>LinkedHashMap</code>, <code>TreeMap</code></td>
+          </tr>
+          <tr>
+            <th scope="row">Queue</th>
+            <td>Processing order: FIFO for most; <code>PriorityQueue</code> orders by priority</td>
+            <td>Allowed</td>
+            <td><code>ArrayDeque</code>, <code>PriorityQueue</code>, <code>LinkedList</code></td>
+          </tr>
+        </tbody>
+      </table>
+      <pre><code class="language-java">import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+public class OverviewDemo {
+    public static void main(String[] args) {
+        List&lt;String&gt; list = new ArrayList&lt;&gt;();
+        list.add("Java");
+        list.add("SQL");
+        list.add("Java");
+        System.out.println(list);             // [Java, SQL, Java]  duplicates kept
+
+        Set&lt;String&gt; set = new HashSet&lt;&gt;(list);
+        System.out.println(set.size());       // 2  duplicates removed
+
+        Map&lt;String, Integer&gt; map = new HashMap&lt;&gt;();
+        map.put("Java", 1);
+        map.put("SQL", 2);
+        map.put("Java", 3);                   // same key: the old value is replaced
+        System.out.println(map.get("Java"));  // 3
+        System.out.println(map.size());       // 2
+    }
+}</code></pre>
+      <aside class="trap" aria-labelledby="trap-overview">
+        <h3 id="trap-overview">Common interview trap</h3>
+        <p><code>Collection</code> is an interface; <code>Collections</code> is a utility class with static helpers such as <code>sort</code>. Also, <code>Arrays.asList(...)</code> returns a fixed-size list: <code>set</code> works, but <code>add</code> and <code>remove</code> throw <code>UnsupportedOperationException</code>.</p>
+      </aside>
+    </section>
+
+    <section id="arraylist-vs-linkedlist">
+      <h2>ArrayList vs LinkedList</h2>
+      <p>Both implement <code>List</code>. <code>ArrayList</code> stores elements in a resizable array. <code>LinkedList</code> stores each element in a separate node that points to the previous and next node (a doubly linked list), and it also implements <code>Deque</code>.</p>
+      <table>
+        <caption>ArrayList compared with LinkedList</caption>
+        <thead>
+          <tr>
+            <th scope="col">Operation or trait</th>
+            <th scope="col">ArrayList</th>
+            <th scope="col">LinkedList</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Internal structure</th><td>Resizable array</td><td>Doubly linked nodes</td></tr>
+          <tr><th scope="row"><code>get(index)</code></th><td>O(1)</td><td>O(n): walks node by node</td></tr>
+          <tr><th scope="row">Add at the end</th><td>O(1) amortised (occasionally the array must grow)</td><td>O(1)</td></tr>
+          <tr><th scope="row">Add or remove at the front</th><td>O(n): elements must shift</td><td>O(1)</td></tr>
+          <tr><th scope="row">Add or remove in the middle</th><td>O(n): elements must shift</td><td>O(n) to find the position, then O(1) to relink</td></tr>
+          <tr><th scope="row">Memory</th><td>Compact (plus some spare capacity)</td><td>Extra node object with two references per element</td></tr>
+          <tr><th scope="row">Default choice?</th><td>Yes, in most programs</td><td>Rarely; <code>ArrayDeque</code> is usually preferred for queue or stack use</td></tr>
+        </tbody>
+      </table>
+      <pre><code class="language-java">import java.util.ArrayList;
+import java.util.Deque;
+import java.util.LinkedList;
+import java.util.List;
+
+public class ListDemo {
+    public static void main(String[] args) {
+        List&lt;Integer&gt; arrayList = new ArrayList&lt;&gt;();
+        List&lt;Integer&gt; linkedList = new LinkedList&lt;&gt;();
+        for (int i = 0; i &lt; 5; i++) {
+            arrayList.add(i);
+            linkedList.add(i);
+        }
+        System.out.println(arrayList.get(3));    // 3  direct jump into the array
+        System.out.println(linkedList.get(3));   // 3  walks the nodes to position 3
+
+        Deque&lt;String&gt; queue = new LinkedList&lt;&gt;();   // LinkedList is also a Deque
+        queue.addFirst("A");
+        queue.addLast("B");
+        System.out.println(queue.pollFirst());   // A
+    }
+}</code></pre>
+      <aside class="trap" aria-labelledby="trap-list">
+        <h3 id="trap-list">Common interview trap</h3>
+        <p>"LinkedList is faster for inserts" is only half true. Relinking a node is O(1), but you must first <em>find</em> the position, which is O(n) unless you already hold an iterator there. In practice <code>ArrayList</code> often wins even for many inserts because its elements sit together in memory.</p>
+      </aside>
+    </section>
+
+    <section id="map-comparison">
+      <h2>HashMap vs TreeMap vs LinkedHashMap</h2>
+      <p>All three implement <code>Map</code>. They differ in iteration order, speed and what they require from the keys.</p>
+      <table>
+        <caption>HashMap, LinkedHashMap and TreeMap</caption>
+        <thead>
+          <tr>
+            <th scope="col">Feature</th>
+            <th scope="col">HashMap</th>
+            <th scope="col">LinkedHashMap</th>
+            <th scope="col">TreeMap</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Iteration order</th><td>No guaranteed order</td><td>Insertion order (access order is optional)</td><td>Sorted by key</td></tr>
+          <tr><th scope="row">Internal structure</th><td>Hash table (array of buckets)</td><td>Hash table plus a linked list through the entries</td><td>Red-black tree</td></tr>
+          <tr><th scope="row"><code>get</code>, <code>put</code>, <code>remove</code></th><td>O(1) on average</td><td>O(1) on average</td><td>O(log n)</td></tr>
+          <tr><th scope="row">Null key</th><td>One null key allowed</td><td>One null key allowed</td><td>Not allowed with natural ordering (throws <code>NullPointerException</code>)</td></tr>
+          <tr><th scope="row">Keys must provide</th><td><code>equals()</code> and <code>hashCode()</code></td><td><code>equals()</code> and <code>hashCode()</code></td><td><code>Comparable</code> keys, or a <code>Comparator</code> given to the map</td></tr>
+          <tr><th scope="row">Extra abilities</th><td>None</td><td>Can be used to build an LRU cache</td><td>Range views and navigation methods such as <code>firstKey</code>, <code>floorKey</code>, <code>subMap</code></td></tr>
+          <tr><th scope="row">Thread-safe?</th><td>No</td><td>No</td><td>No</td></tr>
+          <tr><th scope="row">Use when</th><td>You just need fast lookup</td><td>You need predictable iteration order</td><td>You need keys kept sorted</td></tr>
+        </tbody>
+      </table>
+      <pre><code class="language-java">import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.TreeMap;
+
+public class MapOrderDemo {
+    public static void main(String[] args) {
+        Map&lt;String, Integer&gt; hash = new HashMap&lt;&gt;();
+        Map&lt;String, Integer&gt; linked = new LinkedHashMap&lt;&gt;();
+        Map&lt;String, Integer&gt; tree = new TreeMap&lt;&gt;();
+
+        for (String key : new String[] {"banana", "apple", "cherry"}) {
+            hash.put(key, key.length());
+            linked.put(key, key.length());
+            tree.put(key, key.length());
+        }
+
+        System.out.println(hash);     // order not guaranteed
+        System.out.println(linked);   // {banana=6, apple=5, cherry=6}  insertion order
+        System.out.println(tree);     // {apple=5, banana=6, cherry=6}  sorted by key
+    }
+}</code></pre>
+      <aside class="trap" aria-labelledby="trap-map">
+        <h3 id="trap-map">Common interview trap</h3>
+        <p>Never rely on the iteration order of a <code>HashMap</code>, even if it looks stable in a small test. Also, a <code>TreeMap</code> decides whether two keys are "the same" using <code>compareTo</code> or the <code>Comparator</code>, not <code>equals()</code>, so an inconsistent comparator can make entries overwrite each other.</p>
+      </aside>
+    </section>
+
+    <section id="how-hashmap-works">
+      <h2>How HashMap works</h2>
+      <p>A <code>HashMap</code> is an array of <em>buckets</em>. The key's hash code decides which bucket an entry goes into, so lookups can jump straight to the right bucket instead of searching everything.</p>
+      <ol>
+        <li><strong>put(key, value):</strong> call <code>key.hashCode()</code>, mix the bits of the result a little, and turn it into a bucket index. The default starting table has 16 buckets, and the table size is always a power of two.</li>
+        <li>If the bucket is empty, store the new entry there.</li>
+        <li>If the bucket already has entries (a <em>collision</em>, or the same key again), compare the hash and then call <code>equals()</code> on each key in the bucket. If an equal key is found, its value is replaced. Otherwise the new entry is added to the bucket. In Java 8 and later, a bucket that grows long can be converted into a balanced tree.</li>
+        <li><strong>get(key):</strong> do the same steps to find the bucket, then use <code>equals()</code> to pick the right entry. If none matches, the result is <code>null</code>.</li>
+        <li><strong>Resizing:</strong> when the number of entries passes capacity &times; load factor (default load factor 0.75), the table doubles in size and the entries are spread over the new buckets.</li>
+      </ol>
+      <p>This is why the <em>equals and hashCode contract</em> matters: equal objects must return the same hash code, or a lookup will go to the wrong bucket and miss. Keys should also not be changed after they are stored, because a changed key may hash to a different bucket.</p>
+      <pre><code class="language-java">public class BucketDemo {
+    public static void main(String[] args) {
+        String key = "Java";
+        int h = key.hashCode();                // 2301506
+        int spread = h ^ (h &gt;&gt;&gt; 16);           // HashMap mixes high bits into the low bits
+        int capacity = 16;
+        int index = (capacity - 1) &amp; spread;    // bucket index, always 0..15
+        System.out.println(h);                 // 2301506
+        System.out.println(index);             // 1
+    }
+}</code></pre>
+      <aside class="trap" aria-labelledby="trap-hashmap">
+        <h3 id="trap-hashmap">Common interview trap</h3>
+        <p>A key class that overrides <code>equals()</code> but not <code>hashCode()</code> breaks lookups, because equal-looking keys usually get different hash codes and land in different buckets:</p>
+        <pre><code class="language-java">class Key {
+    final int id;
+    Key(int id) { this.id = id; }
+    @Override public boolean equals(Object o) {
+        return o instanceof Key &amp;&amp; ((Key) o).id == id;
+    }
+    // hashCode() NOT overridden: this is the bug
+}
+
+Map&lt;Key, String&gt; map = new HashMap&lt;&gt;();
+map.put(new Key(1), "one");
+System.out.println(map.get(new Key(1)));   // usually null</code></pre>
+      </aside>
+    </section>
+
+    <section id="fail-fast">
+      <h2>Fail-fast iterators</h2>
+      <p>The iterators of <code>ArrayList</code>, <code>HashMap</code>, <code>HashSet</code> and most other standard collections are <em>fail-fast</em>. If the collection is structurally modified (an element added or removed) after the iterator was created, and not through the iterator's own <code>remove()</code>, the iterator throws <code>ConcurrentModificationException</code>. This is a best-effort check meant to expose bugs, not something your program should depend on.</p>
+      <p>Collections designed for concurrent use, such as <code>CopyOnWriteArrayList</code> and <code>ConcurrentHashMap</code>, have iterators that do not throw this exception. They are often called <em>fail-safe</em>, but the Java documentation calls them <em>weakly consistent</em>: they may or may not reflect changes made after the iterator was created.</p>
+      <pre><code class="language-java">import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Iterator;
+import java.util.List;
+
+public class FailFastDemo {
+    public static void main(String[] args) {
+        List&lt;String&gt; names = new ArrayList&lt;&gt;(Arrays.asList("Asha", "Ravi", "Meena"));
+
+        // WRONG: removing inside a for-each loop
+        try {
+            for (String n : names) {
+                if (n.equals("Asha")) {
+                    names.remove(n);        // structural change during iteration
+                }
+            }
+        } catch (java.util.ConcurrentModificationException e) {
+            System.out.println("ConcurrentModificationException");
+        }
+
+        // RIGHT: remove through the iterator
+        names = new ArrayList&lt;&gt;(Arrays.asList("Asha", "Ravi", "Meena"));
+        Iterator&lt;String&gt; it = names.iterator();
+        while (it.hasNext()) {
+            if (it.next().equals("Asha")) {
+                it.remove();
+            }
+        }
+        System.out.println(names);          // [Ravi, Meena]
+
+        // ALSO RIGHT: removeIf
+        names.removeIf(n -&gt; n.equals("Ravi"));
+        System.out.println(names);          // [Meena]
+    }
+}</code></pre>
+      <aside class="trap" aria-labelledby="trap-failfast">
+        <h3 id="trap-failfast">Common interview trap</h3>
+        <p>Because the check is best-effort, the exception does not always appear. For an <code>ArrayList</code>, removing the <em>second-to-last</em> element inside a for-each loop happens to end the loop quietly with no exception. That is exactly why you must never use the exception as program logic, and should always modify through the iterator, <code>removeIf</code>, or a copy.</p>
+      </aside>
+    </section>
+
+    <nav aria-label="Previous and next page">
+      <ul>
+        <li>Previous: <a href="oop.html">OOP</a></li>
+        <li>Next: <a href="exceptions-threads.html">Exceptions &amp; Threads</a></li>
+      </ul>
+    </nav>
+  </main>
+
+  <footer>
+    <p>Java and SQL Interview Cheat Sheet &middot; <a href="#top">Back to top</a></p>
+  </footer>
+</body>
+</html>

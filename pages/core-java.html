@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Core Java | Java and SQL Interview Cheat Sheet</title>
+  <meta name="description" content="Core Java interview notes: JDK, JRE and JVM, data types, String vs StringBuilder, == vs equals, static, final and pass by value.">
+</head>
+<body id="top">
+  <a href="#main-content">Skip to main content</a>
+
+  <header>
+    <p><strong>Java and SQL Interview Cheat Sheet</strong></p>
+    <nav aria-label="Site navigation">
+      <ul>
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="core-java.html" aria-current="page">Core Java</a></li>
+        <li><a href="oop.html">OOP</a></li>
+        <li><a href="collections.html">Collections</a></li>
+        <li><a href="exceptions-threads.html">Exceptions &amp; Threads</a></li>
+        <li><a href="spring-boot.html">Spring Boot</a></li>
+        <li><a href="sql.html">SQL</a></li>
+        <li><a href="interview-qa.html">Interview Q&amp;A</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <h1>Core Java</h1>
+    <p>The building blocks every Java interview starts with: how Java programs run, the data types, strings, comparing objects, <code>static</code>, <code>final</code>, and how arguments are passed to methods.</p>
+
+    <nav aria-label="On this page">
+      <h2>Contents</h2>
+      <ol>
+        <li><a href="#jdk-jre-jvm">JDK, JRE and JVM</a></li>
+        <li><a href="#data-types">Data types</a></li>
+        <li><a href="#string-vs-stringbuilder">String vs StringBuilder</a></li>
+        <li><a href="#equals-vs-double-equals">== vs equals()</a></li>
+        <li><a href="#static-keyword">The static keyword</a></li>
+        <li><a href="#final-keyword">The final keyword</a></li>
+        <li><a href="#pass-by-value">Pass by value</a></li>
+      </ol>
+    </nav>
+
+    <section id="jdk-jre-jvm">
+      <h2>JDK, JRE and JVM</h2>
+      <p>You write source code in <code>.java</code> files. The compiler <code>javac</code> turns it into <em>bytecode</em> stored in <code>.class</code> files. The <abbr title="Java Virtual Machine">JVM</abbr> then runs that bytecode. Bytecode is the same on every operating system, while each operating system has its own JVM build that can run it. That is what "write once, run anywhere" means.</p>
+      <table>
+        <caption>JDK vs JRE vs JVM</caption>
+        <thead>
+          <tr>
+            <th scope="col">Term</th>
+            <th scope="col">Used for</th>
+            <th scope="col">What it contains or does</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row"><abbr title="Java Development Kit">JDK</abbr></th>
+            <td>Developing Java programs</td>
+            <td>The JRE plus developer tools such as <code>javac</code> (compiler), <code>jar</code>, <code>javadoc</code> and a debugger</td>
+          </tr>
+          <tr>
+            <th scope="row"><abbr title="Java Runtime Environment">JRE</abbr></th>
+            <td>Running Java programs</td>
+            <td>The JVM plus the standard class libraries</td>
+          </tr>
+          <tr>
+            <th scope="row"><abbr title="Java Virtual Machine">JVM</abbr></th>
+            <td>Executing bytecode</td>
+            <td>Loads classes, runs bytecode, manages memory including garbage collection, and uses a just-in-time (JIT) compiler to speed up frequently used code</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>Think of it as nesting: the JDK contains the JRE, and the JRE contains the JVM.</p>
+      <p>To try it, save the code below as <code>Hello.java</code>, open a terminal in that folder, type <kbd>javac Hello.java</kbd> and press <kbd>Enter</kbd>, then type <kbd>java Hello</kbd> and press <kbd>Enter</kbd>.</p>
+      <pre><code class="language-java">// File name must match the public class name: Hello.java
+public class Hello {
+    public static void main(String[] args) {
+        System.out.println("Hello, JVM!");
+    }
+}</code></pre>
+      <aside class="trap" aria-labelledby="trap-jvm">
+        <h3 id="trap-jvm">Common interview trap</h3>
+        <p>"The JVM is platform independent" is wrong. The <em>bytecode</em> is platform independent; the JVM itself is platform specific, so Windows, Linux and macOS each need their own JVM.</p>
+      </aside>
+    </section>
+
+    <section id="data-types">
+      <h2>Data types</h2>
+      <p>Java has 8 primitive types. Everything else (classes, interfaces, arrays, enums) is a reference type whose default value is <code>null</code>. Default values below apply to fields and array elements; local variables have no default and must be assigned before use.</p>
+      <table>
+        <caption>The 8 primitive types</caption>
+        <thead>
+          <tr>
+            <th scope="col">Type</th>
+            <th scope="col">Size</th>
+            <th scope="col">Default</th>
+            <th scope="col">Range or notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row"><code>byte</code></th><td>8 bits</td><td><code>0</code></td><td>-128 to 127</td></tr>
+          <tr><th scope="row"><code>short</code></th><td>16 bits</td><td><code>0</code></td><td>-32,768 to 32,767</td></tr>
+          <tr><th scope="row"><code>int</code></th><td>32 bits</td><td><code>0</code></td><td>-2,147,483,648 to 2,147,483,647</td></tr>
+          <tr><th scope="row"><code>long</code></th><td>64 bits</td><td><code>0L</code></td><td>-2<sup>63</sup> to 2<sup>63</sup> - 1; literals need an <code>L</code> suffix when too big for <code>int</code></td></tr>
+          <tr><th scope="row"><code>float</code></th><td>32 bits</td><td><code>0.0f</code></td><td>IEEE 754 single precision; literals need an <code>f</code> suffix</td></tr>
+          <tr><th scope="row"><code>double</code></th><td>64 bits</td><td><code>0.0d</code></td><td>IEEE 754 double precision; the default type of decimal literals</td></tr>
+          <tr><th scope="row"><code>char</code></th><td>16 bits</td><td><code>'\u0000'</code></td><td>One UTF-16 code unit, 0 to 65,535 (unsigned)</td></tr>
+          <tr><th scope="row"><code>boolean</code></th><td>Not precisely defined by the specification</td><td><code>false</code></td><td>Only <code>true</code> or <code>false</code></td></tr>
+        </tbody>
+      </table>
+      <p>Each primitive has a wrapper class: <code>Byte</code>, <code>Short</code>, <code>Integer</code>, <code>Long</code>, <code>Float</code>, <code>Double</code>, <code>Character</code> and <code>Boolean</code>. <em>Autoboxing</em> converts a primitive to its wrapper automatically, and <em>unboxing</em> does the reverse (unboxing a <code>null</code> wrapper throws <code>NullPointerException</code>).</p>
+      <pre><code class="language-java">public class TypesDemo {
+    public static void main(String[] args) {
+        int count = 10;
+        long big = 3_000_000_000L;       // L needed: the value is too big for int
+        double price = 19.99;
+        float ratio = 0.5f;              // f needed: decimal literals are double by default
+        char grade = 'A';
+        boolean passed = true;
+
+        int a = 7, b = 2;
+        System.out.println(a / b);           // 3    (integer division drops the fraction)
+        System.out.println((double) a / b);  // 3.5
+        System.out.println(0.1 + 0.2);       // 0.30000000000000004 (binary floating point)
+
+        Integer boxed = count;               // autoboxing
+        int unboxed = boxed;                 // unboxing
+        System.out.println(unboxed);         // 10
+    }
+}</code></pre>
+      <aside class="trap" aria-labelledby="trap-types">
+        <h3 id="trap-types">Common interview trap</h3>
+        <p>Comparing wrapper objects with <code>==</code>. Boxed values from -128 to 127 are guaranteed to be cached, so they happen to compare equal; larger values are normally separate objects.</p>
+        <pre><code class="language-java">Integer x = 127, y = 127;
+Integer p = 128, q = 128;
+System.out.println(x == y);       // true
+System.out.println(p == q);       // false on a typical JVM
+System.out.println(p.equals(q));  // true: always compare wrappers with equals()</code></pre>
+      </aside>
+    </section>
+
+    <section id="string-vs-stringbuilder">
+      <h2>String vs StringBuilder</h2>
+      <p>A <code>String</code> is <em>immutable</em>: once created, its characters never change, and methods like <code>concat</code> or <code>toUpperCase</code> return a <em>new</em> String. String literals are kept in a shared <em>string pool</em>, so identical literals can share one object. <code>StringBuilder</code> is a mutable sequence of characters designed for building text efficiently, for example inside loops.</p>
+      <table>
+        <caption>String, StringBuilder and StringBuffer</caption>
+        <thead>
+          <tr>
+            <th scope="col">Feature</th>
+            <th scope="col">String</th>
+            <th scope="col">StringBuilder</th>
+            <th scope="col">StringBuffer</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Mutable?</th><td>No</td><td>Yes</td><td>Yes</td></tr>
+          <tr><th scope="row">Thread-safe?</th><td>Yes, because it cannot change</td><td>No</td><td>Yes, its methods are synchronized</td></tr>
+          <tr><th scope="row">Speed when changed repeatedly</th><td>Slow: each change creates a new object</td><td>Fast</td><td>Slower than StringBuilder because of synchronization</td></tr>
+          <tr><th scope="row">Typical use</th><td>Fixed text, map keys</td><td>Building text in one thread</td><td>Older code that shares one builder between threads</td></tr>
+        </tbody>
+      </table>
+      <pre><code class="language-java">public class StringDemo {
+    public static void main(String[] args) {
+        String s = "Java";
+        s.concat(" SQL");                 // the new String is thrown away
+        System.out.println(s);            // Java
+
+        s = s.concat(" SQL");             // keep the result by assigning it
+        System.out.println(s);            // Java SQL
+
+        StringBuilder sb = new StringBuilder();
+        for (int i = 1; i &lt;= 3; i++) {
+            sb.append(i).append(',');     // changes the same object each time
+        }
+        sb.setLength(sb.length() - 1);    // remove the trailing comma
+        System.out.println(sb);           // 1,2,3
+        System.out.println(sb.reverse()); // 3,2,1
+    }
+}</code></pre>
+      <aside class="trap" aria-labelledby="trap-string">
+        <h3 id="trap-string">Common interview trap</h3>
+        <p>Calling a String method and ignoring the result does nothing, because Strings are immutable: <code>s.toUpperCase();</code> on its own line leaves <code>s</code> unchanged. Also, building a long String with <code>+=</code> inside a loop creates many temporary objects; use a <code>StringBuilder</code> instead.</p>
+      </aside>
+    </section>
+
+    <section id="equals-vs-double-equals">
+      <h2>== vs equals()</h2>
+      <p>For primitives, <code>==</code> compares values. For objects, <code>==</code> compares <em>references</em>: it asks "are these two variables pointing at the very same object?". The <code>equals()</code> method asks "are these two objects equal in content?". <code>Object.equals()</code> behaves like <code>==</code> unless a class overrides it; <code>String</code>, the wrapper classes and the collection classes do override it.</p>
+      <table>
+        <caption><code>==</code> compared with <code>equals()</code></caption>
+        <thead>
+          <tr>
+            <th scope="col"></th>
+            <th scope="col"><code>==</code></th>
+            <th scope="col"><code>equals()</code></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Kind</th><td>Operator</td><td>Method of <code>Object</code></td></tr>
+          <tr><th scope="row">Primitives</th><td>Compares values</td><td>Not available</td></tr>
+          <tr><th scope="row">Objects</th><td>Compares references (identity)</td><td>Compares content, if the class overrides it</td></tr>
+          <tr><th scope="row">Can you customise it?</th><td>No</td><td>Yes, by overriding</td></tr>
+        </tbody>
+      </table>
+      <pre><code class="language-java">import java.util.Objects;
+
+public class EqualsDemo {
+    static class Point {
+        private final int x;
+        private final int y;
+
+        Point(int x, int y) {
+            this.x = x;
+            this.y = y;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof Point)) return false;
+            Point other = (Point) o;
+            return x == other.x &amp;&amp; y == other.y;
+        }
+
+        @Override
+        public int hashCode() {            // must agree with equals()
+            return Objects.hash(x, y);
+        }
+    }
+
+    public static void main(String[] args) {
+        String a = "java";
+        String b = "java";
+        String c = new String("java");
+
+        System.out.println(a == b);        // true  (same pooled literal)
+        System.out.println(a == c);        // false (new object on the heap)
+        System.out.println(a.equals(c));   // true  (same characters)
+
+        System.out.println(new Point(1, 2) == new Point(1, 2));       // false
+        System.out.println(new Point(1, 2).equals(new Point(1, 2)));  // true
+    }
+}</code></pre>
+      <aside class="trap" aria-labelledby="trap-equals">
+        <h3 id="trap-equals">Common interview trap</h3>
+        <p>Overriding <code>equals()</code> without overriding <code>hashCode()</code>. Two objects that are equal must return the same hash code, otherwise <code>HashMap</code> and <code>HashSet</code> can fail to find them. Also remember that <code>StringBuilder</code> does not override <code>equals()</code>, so two builders with the same text are not equal.</p>
+      </aside>
+    </section>
+
+    <section id="static-keyword">
+      <h2>The static keyword</h2>
+      <p><code>static</code> means "belongs to the class, not to an individual object". There is exactly one copy of a static field, shared by all instances. Static members can be used through the class name without creating an object. You can have static fields, static methods, static initializer blocks and static nested classes.</p>
+      <ul>
+        <li>A static method cannot use <code>this</code> or <code>super</code>, and cannot directly access instance fields or instance methods.</li>
+        <li>A static initializer block runs once, when the class is initialized.</li>
+        <li>Static methods are not overridden; a subclass method with the same signature <em>hides</em> the parent one.</li>
+        <li><code>main</code> is static so the JVM can call it without first creating an object.</li>
+      </ul>
+      <pre><code class="language-java">public class Counter {
+    private static int instances = 0;   // one copy shared by every Counter
+    private final int id;
+
+    static {
+        System.out.println("Counter class initialized");   // runs once
+    }
+
+    public Counter() {
+        instances++;
+        id = instances;
+    }
+
+    public static int getInstances() {   // callable without an object
+        return instances;
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public static void main(String[] args) {
+        new Counter();
+        Counter second = new Counter();
+        System.out.println(Counter.getInstances());  // 2
+        System.out.println(second.getId());          // 2
+    }
+}</code></pre>
+      <aside class="trap" aria-labelledby="trap-static">
+        <h3 id="trap-static">Common interview trap</h3>
+        <p>Calling an instance method or using an instance field from <code>main</code> (or any static method) without creating an object gives the compile error "non-static ... cannot be referenced from a static context". Also, static fields are shared by all threads, so mutable static state needs care.</p>
+      </aside>
+    </section>
+
+    <section id="final-keyword">
+      <h2>The final keyword</h2>
+      <p><code>final</code> means "cannot be changed after this point", and its effect depends on what it is applied to.</p>
+      <table>
+        <caption>What final does</caption>
+        <thead>
+          <tr>
+            <th scope="col">Applied to</th>
+            <th scope="col">Effect</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Variable</th><td>Can be assigned only once. For a reference variable, the reference cannot change, but the object it points to can still be modified.</td></tr>
+          <tr><th scope="row">Method</th><td>Cannot be overridden in a subclass.</td></tr>
+          <tr><th scope="row">Class</th><td>Cannot be extended. <code>String</code> is a final class.</td></tr>
+          <tr><th scope="row">Parameter</th><td>The parameter cannot be reassigned inside the method.</td></tr>
+        </tbody>
+      </table>
+      <p>Constants are usually declared <code>static final</code> and named in <code>UPPER_SNAKE_CASE</code>.</p>
+      <pre><code class="language-java">public class FinalDemo {
+    static final double TAX_RATE = 0.18;      // a constant
+
+    public static void main(String[] args) {
+        final int limit = 5;
+        // limit = 6;                          // compile error: cannot assign a value to a final variable
+
+        final StringBuilder sb = new StringBuilder("Hi");
+        sb.append(" there");                   // allowed: the object itself is mutable
+        // sb = new StringBuilder("New");      // compile error: the reference is final
+        System.out.println(sb);                // Hi there
+        System.out.println(limit * TAX_RATE);  // 0.9
+    }
+}</code></pre>
+      <aside class="trap" aria-labelledby="trap-final">
+        <h3 id="trap-final">Common interview trap</h3>
+        <p><code>final</code> does not mean immutable. A <code>final List</code> can still have elements added. Also do not mix up the three look-alikes: <code>final</code> is a modifier, <code>finally</code> is a block that runs after try/catch, and <code>finalize()</code> is an old <code>Object</code> method that is deprecated and should not be used.</p>
+      </aside>
+    </section>
+
+    <section id="pass-by-value">
+      <h2>Pass by value</h2>
+      <p>Java is <strong>always pass by value</strong>. When you pass a primitive, the method receives a copy of the value. When you pass an object, the method receives a copy of the <em>reference</em> (the address). Both the caller and the method then point at the same object, so changes to the object's state are visible to the caller, but re-pointing the method's copy of the reference is not.</p>
+      <pre><code class="language-java">public class PassByValueDemo {
+    static void changePrimitive(int x) {
+        x = 99;                                  // changes only the local copy
+    }
+
+    static void changeState(StringBuilder sb) {
+        sb.append(" World");                     // changes the shared object
+    }
+
+    static void reassign(StringBuilder sb) {
+        sb = new StringBuilder("Other");         // re-points only the local copy of the reference
+    }
+
+    public static void main(String[] args) {
+        int n = 1;
+        changePrimitive(n);
+        System.out.println(n);                   // 1
+
+        StringBuilder text = new StringBuilder("Hello");
+        changeState(text);
+        System.out.println(text);                // Hello World
+
+        reassign(text);
+        System.out.println(text);                // Hello World (unchanged)
+    }
+}</code></pre>
+      <aside class="trap" aria-labelledby="trap-pass">
+        <h3 id="trap-pass">Common interview trap</h3>
+        <p>Saying "primitives are passed by value and objects are passed by reference" is the classic wrong answer. A true pass-by-reference language would let a method re-point the caller's variable, which Java cannot do: a <code>swap(a, b)</code> method for two objects does not swap anything for the caller.</p>
+      </aside>
+    </section>
+
+    <nav aria-label="Previous and next page">
+      <ul>
+        <li>Previous: <a href="../index.html">Home</a></li>
+        <li>Next: <a href="oop.html">OOP</a></li>
+      </ul>
+    </nav>
+  </main>
+
+  <footer>
+    <p>Java and SQL Interview Cheat Sheet &middot; <a href="#top">Back to top</a></p>
+  </footer>
+</body>
+</html>

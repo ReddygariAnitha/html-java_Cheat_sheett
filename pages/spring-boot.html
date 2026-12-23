@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spring Boot | Java and SQL Interview Cheat Sheet</title>
+  <meta name="description" content="Spring Boot interview notes: what it is, IoC and dependency injection, key annotations, layered architecture and REST verbs.">
+</head>
+<body id="top">
+  <a href="#main-content">Skip to main content</a>
+
+  <header>
+    <p><strong>Java and SQL Interview Cheat Sheet</strong></p>
+    <nav aria-label="Site navigation">
+      <ul>
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="core-java.html">Core Java</a></li>
+        <li><a href="oop.html">OOP</a></li>
+        <li><a href="collections.html">Collections</a></li>
+        <li><a href="exceptions-threads.html">Exceptions &amp; Threads</a></li>
+        <li><a href="spring-boot.html" aria-current="page">Spring Boot</a></li>
+        <li><a href="sql.html">SQL</a></li>
+        <li><a href="interview-qa.html">Interview Q&amp;A</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <h1>Spring Boot</h1>
+    <p>The code on this page is a reading sketch. To actually run it you need a Spring Boot project with web and database dependencies, which this site does not include. Imports are shown only where they help; the rest are omitted for brevity.</p>
+
+    <nav aria-label="On this page">
+      <h2>Contents</h2>
+      <ol>
+        <li><a href="#what-is-spring-boot">What is Spring Boot?</a></li>
+        <li><a href="#ioc-and-di">IoC and dependency injection</a></li>
+        <li><a href="#annotations">Key annotations</a></li>
+        <li><a href="#layered-architecture">Layered architecture</a></li>
+        <li><a href="#rest-verbs">REST verbs</a></li>
+      </ol>
+    </nav>
+
+    <section id="what-is-spring-boot">
+      <h2>What is Spring Boot?</h2>
+      <p>Spring Boot is a layer on top of the Spring Framework that makes it quick to build stand-alone, production-ready Spring applications. It does not replace Spring; it removes most of the manual setup.</p>
+      <ul>
+        <li><strong>Starters:</strong> single dependencies that pull in a matching set of libraries, for example <code>spring-boot-starter-web</code> for web applications and <code>spring-boot-starter-data-jpa</code> for database access with <abbr title="Java Persistence API">JPA</abbr>.</li>
+        <li><strong>Auto-configuration:</strong> Boot looks at the libraries on your classpath and the properties you set, and configures sensible defaults for them.</li>
+        <li><strong>Embedded server:</strong> a web application can run as a plain Java program with a built-in server (Tomcat by default), so there is no separate server to install. The default port is 8080.</li>
+        <li><strong>Externalised configuration:</strong> settings live in <code>application.properties</code> or <code>application.yml</code>.</li>
+        <li><strong>Actuator:</strong> optional production features such as health checks and metrics.</li>
+      </ul>
+      <p><code>@SpringBootApplication</code> on the main class combines three annotations: <code>@SpringBootConfiguration</code>, <code>@EnableAutoConfiguration</code> and <code>@ComponentScan</code>.</p>
+      <pre><code class="language-java">import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class DemoApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(DemoApplication.class, args);   // starts the container and the embedded server
+    }
+}</code></pre>
+      <aside class="trap" aria-labelledby="trap-boot">
+        <h3 id="trap-boot">Common interview trap</h3>
+        <p>"Spring Boot is a different framework from Spring" is wrong. Boot is built on Spring and still uses Spring's container, annotations and modules. Another common mix-up is thinking auto-configuration is magic: it is ordinary configuration that is switched on only when certain classes are on the classpath, and you can override it with your own beans or properties.</p>
+      </aside>
+    </section>
+
+    <section id="ioc-and-di">
+      <h2>IoC and dependency injection</h2>
+      <p><strong><abbr title="Inversion of Control">IoC</abbr></strong> (Inversion of Control) means that your code no longer creates and wires its own objects with <code>new</code>; a container does it for you. In Spring the container is the <code>ApplicationContext</code>, and the objects it manages are called <em>beans</em>. By default each bean is a <em>singleton</em>: one shared instance per container.</p>
+      <p><strong><abbr title="Dependency Injection">DI</abbr></strong> (Dependency Injection) is the mechanism: the container supplies ("injects") each bean's dependencies from outside. There are three styles:</p>
+      <ul>
+        <li><strong>Constructor injection</strong> (recommended): dependencies arrive as constructor arguments, so fields can be <code>final</code>, required dependencies are obvious, and the class is easy to test without Spring. When a class has a single constructor, <code>@Autowired</code> can be left out.</li>
+        <li><strong>Setter injection:</strong> for optional or changeable dependencies.</li>
+        <li><strong>Field injection:</strong> <code>@Autowired</code> directly on a field. It is short but hides dependencies and makes testing harder, so it is usually discouraged.</li>
+      </ul>
+      <pre><code class="language-java">@Service
+public class GreetingService {
+    public String greet(String name) {
+        return "Hello, " + name;
+    }
+}
+
+@RestController
+public class GreetingController {
+    private final GreetingService greetingService;        // dependency declared as a final field
+
+    public GreetingController(GreetingService greetingService) {   // the container passes the bean in
+        this.greetingService = greetingService;
+    }
+
+    @GetMapping("/greet")
+    public String greet(@RequestParam(name = "name", defaultValue = "World") String name) {
+        return greetingService.greet(name);
+    }
+}</code></pre>
+      <aside class="trap" aria-labelledby="trap-di">
+        <h3 id="trap-di">Common interview trap</h3>
+        <p>An object you create yourself with <code>new</code> is <em>not</em> managed by Spring, so its <code>@Autowired</code> fields stay <code>null</code> and you get a <code>NullPointerException</code>. Always get beans from the container (by injecting them) instead of calling <code>new GreetingService()</code>. Also remember that singleton beans are shared across requests, so they should not hold changing per-request state in fields.</p>
+      </aside>
+    </section>
+
+    <section id="annotations">
+      <h2>Key annotations</h2>
+      <table>
+        <caption>Annotations that come up most in interviews</caption>
+        <thead>
+          <tr>
+            <th scope="col">Annotation</th>
+            <th scope="col">Comes from</th>
+            <th scope="col">What it does</th>
+            <th scope="col">Typical place</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row"><code>@SpringBootApplication</code></th>
+            <td>Spring Boot</td>
+            <td>Combines <code>@SpringBootConfiguration</code>, <code>@EnableAutoConfiguration</code> and <code>@ComponentScan</code></td>
+            <td>Main class</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>@Component</code></th>
+            <td>Spring</td>
+            <td>Generic marker: "make this class a bean". <code>@Service</code>, <code>@Repository</code> and <code>@Controller</code> are specialisations of it</td>
+            <td>Any helper class</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>@RestController</code></th>
+            <td>Spring Web</td>
+            <td>Combines <code>@Controller</code> and <code>@ResponseBody</code>: handles HTTP requests, and method return values are written to the response body (usually as JSON)</td>
+            <td>Controller layer</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>@Service</code></th>
+            <td>Spring</td>
+            <td>Marks a class that holds business logic; detected by component scanning</td>
+            <td>Service layer</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>@Repository</code></th>
+            <td>Spring</td>
+            <td>Marks a data-access class; detected by component scanning, and enables translation of persistence exceptions into Spring's data access exceptions</td>
+            <td>Repository layer</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>@Autowired</code></th>
+            <td>Spring</td>
+            <td>Asks the container to inject a matching bean, by type. Optional on a class with a single constructor</td>
+            <td>Constructor, setter or field</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>@Entity</code></th>
+            <td>JPA (not Spring)</td>
+            <td>Marks a class as a persistent entity mapped to a database table; it needs an <code>@Id</code> field</td>
+            <td>Model classes</td>
+          </tr>
+        </tbody>
+      </table>
+      <pre><code class="language-java">import jakarta.persistence.Entity;           // older Spring Boot versions use javax.persistence
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+
+@Entity
+public class Employee {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private String name;
+
+    public Employee() { }                      // JPA needs a no-argument constructor
+
+    public Employee(String name) { this.name = name; }
+
+    public Long getId() { return id; }
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+}</code></pre>
+      <aside class="trap" aria-labelledby="trap-annotations">
+        <h3 id="trap-annotations">Common interview trap</h3>
+        <p><code>@Entity</code> is a JPA annotation, not a Spring one, and it does not create a bean. Also, a Spring Data repository <em>interface</em> that extends <code>JpaRepository</code> is detected automatically, so <code>@Repository</code> is usually not required on it; the annotation matters mainly on your own data-access classes. And do not confuse <code>@Controller</code> (returns view names by default) with <code>@RestController</code> (returns data).</p>
+      </aside>
+    </section>
+
+    <section id="layered-architecture">
+      <h2>Layered architecture</h2>
+      <p>A typical Spring Boot application is split into layers. Each layer talks only to the layer directly below it.</p>
+      <ol>
+        <li><strong>Controller layer</strong> (<code>@RestController</code>): receives HTTP requests, validates input, calls the service, returns the response. No business rules here.</li>
+        <li><strong>Service layer</strong> (<code>@Service</code>): business logic and transaction boundaries.</li>
+        <li><strong>Repository layer</strong> (<code>@Repository</code> or a Spring Data interface): reads and writes the database.</li>
+        <li><strong>Database</strong>, with <strong>entities</strong> (<code>@Entity</code>) representing its tables as Java classes.</li>
+      </ol>
+      <p>Request flow: client, then controller, then service, then repository, then database, and the response travels back up the same way.</p>
+      <article>
+        <h3>Repository</h3>
+        <pre><code class="language-java">import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface EmployeeRepository extends JpaRepository&lt;Employee, Long&gt; {
+    // save, findById, findAll, deleteById and more are provided automatically
+}</code></pre>
+      </article>
+      <article>
+        <h3>Service</h3>
+        <pre><code class="language-java">import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.ResponseStatus;
+
+@ResponseStatus(HttpStatus.NOT_FOUND)        // an unhandled EmployeeNotFoundException becomes a 404
+class EmployeeNotFoundException extends RuntimeException {
+    EmployeeNotFoundException(Long id) {
+        super("Employee " + id + " not found");
+    }
+}
+
+@Service
+public class EmployeeService {
+    private final EmployeeRepository repository;
+
+    public EmployeeService(EmployeeRepository repository) {   // constructor injection
+        this.repository = repository;
+    }
+
+    public List&lt;Employee&gt; findAll() {
+        return repository.findAll();
+    }
+
+    public Employee findById(Long id) {
+        return repository.findById(id).orElseThrow(() -&gt; new EmployeeNotFoundException(id));
+    }
+
+    public Employee create(Employee employee) {
+        return repository.save(employee);
+    }
+
+    public Employee update(Long id, Employee changes) {
+        Employee existing = findById(id);
+        existing.setName(changes.getName());
+        return repository.save(existing);
+    }
+
+    public void delete(Long id) {
+        if (!repository.existsById(id)) {
+            throw new EmployeeNotFoundException(id);
+        }
+        repository.deleteById(id);
+    }
+}</code></pre>
+      </article>
+      <article>
+        <h3>Controller</h3>
+        <pre><code class="language-java">import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/employees")
+public class EmployeeController {
+    private final EmployeeService service;
+
+    public EmployeeController(EmployeeService service) {
+        this.service = service;
+    }
+
+    @GetMapping
+    public List&lt;Employee&gt; list() {
+        return service.findAll();
+    }
+
+    @GetMapping("/{id}")
+    public Employee get(@PathVariable("id") Long id) {
+        return service.findById(id);
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public Employee create(@RequestBody Employee employee) {
+        return service.create(employee);
+    }
+
+    @PutMapping("/{id}")
+    public Employee update(@PathVariable("id") Long id, @RequestBody Employee employee) {
+        return service.update(id, employee);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable("id") Long id) {
+        service.delete(id);
+    }
+}</code></pre>
+      </article>
+      <aside class="trap" aria-labelledby="trap-layers">
+        <h3 id="trap-layers">Common interview trap</h3>
+        <p>Component scanning starts from the package of the class annotated with <code>@SpringBootApplication</code> and covers its sub-packages. A <code>@Service</code> or <code>@RestController</code> placed in a package <em>outside</em> that tree is silently not picked up, and you get "no bean found" errors or 404s. Also, putting business logic in the controller, or returning <code>@Entity</code> objects straight to clients, are design smells interviewers like to probe.</p>
+      </aside>
+    </section>
+
+    <section id="rest-verbs">
+      <h2>REST verbs</h2>
+      <p><abbr title="Representational State Transfer">REST</abbr> APIs model things as <em>resources</em> identified by URLs (nouns such as <code>/api/employees/5</code>) and use HTTP methods (verbs) to say what to do with them. Requests are stateless: each request carries everything the server needs.</p>
+      <table>
+        <caption>HTTP methods used in REST</caption>
+        <thead>
+          <tr>
+            <th scope="col">Method</th>
+            <th scope="col">Purpose</th>
+            <th scope="col">Safe?</th>
+            <th scope="col">Idempotent?</th>
+            <th scope="col">Typical success status</th>
+            <th scope="col">Spring annotation</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">GET</th><td>Read a resource</td><td>Yes</td><td>Yes</td><td>200 OK</td><td><code>@GetMapping</code></td></tr>
+          <tr><th scope="row">POST</th><td>Create a resource (or trigger an action)</td><td>No</td><td>No</td><td>201 Created</td><td><code>@PostMapping</code></td></tr>
+          <tr><th scope="row">PUT</th><td>Replace a resource entirely</td><td>No</td><td>Yes</td><td>200 OK or 204 No Content</td><td><code>@PutMapping</code></td></tr>
+          <tr><th scope="row">PATCH</th><td>Change part of a resource</td><td>No</td><td>Not guaranteed</td><td>200 OK or 204 No Content</td><td><code>@PatchMapping</code></td></tr>
+          <tr><th scope="row">DELETE</th><td>Remove a resource</td><td>No</td><td>Yes</td><td>204 No Content (or 200 OK)</td><td><code>@DeleteMapping</code></td></tr>
+        </tbody>
+      </table>
+      <p><em>Safe</em> means the request does not change server state. <em>Idempotent</em> means sending the same request several times leaves the server in the same state as sending it once.</p>
+      <table>
+        <caption>Status codes worth knowing</caption>
+        <thead>
+          <tr>
+            <th scope="col">Code</th>
+            <th scope="col">Meaning</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">200</th><td>OK</td></tr>
+          <tr><th scope="row">201</th><td>Created</td></tr>
+          <tr><th scope="row">204</th><td>No Content</td></tr>
+          <tr><th scope="row">400</th><td>Bad Request: the client sent something invalid</td></tr>
+          <tr><th scope="row">401</th><td>Unauthorized: authentication is missing or failed</td></tr>
+          <tr><th scope="row">403</th><td>Forbidden: authenticated but not allowed</td></tr>
+          <tr><th scope="row">404</th><td>Not Found</td></tr>
+          <tr><th scope="row">409</th><td>Conflict with the current state of the resource</td></tr>
+          <tr><th scope="row">500</th><td>Internal Server Error: a bug or failure on the server</td></tr>
+        </tbody>
+      </table>
+      <p>How the controller above maps onto requests:</p>
+      <pre><code>GET    /api/employees       -&gt; 200 OK, JSON list of employees
+GET    /api/employees/5     -&gt; 200 OK with the employee, or 404 Not Found
+POST   /api/employees       -&gt; 201 Created, JSON body is the new employee
+PUT    /api/employees/5     -&gt; 200 OK, the updated employee
+DELETE /api/employees/5     -&gt; 204 No Content</code></pre>
+      <aside class="trap" aria-labelledby="trap-rest">
+        <h3 id="trap-rest">Common interview trap</h3>
+        <p>POST versus PUT. Sending the same <code>POST</code> twice usually creates two resources, so it is not idempotent. Sending the same <code>PUT</code> twice leaves one resource in the same state, so it is idempotent. Also, <code>PUT</code> replaces the whole resource while <code>PATCH</code> changes only the fields you send. And never use <code>GET</code> for an action that changes data.</p>
+      </aside>
+    </section>
+
+    <nav aria-label="Previous and next page">
+      <ul>
+        <li>Previous: <a href="exceptions-threads.html">Exceptions &amp; Threads</a></li>
+        <li>Next: <a href="sql.html">SQL</a></li>
+      </ul>
+    </nav>
+  </main>
+
+  <footer>
+    <p>Java and SQL Interview Cheat Sheet &middot; <a href="#top">Back to top</a></p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SQL | Java and SQL Interview Cheat Sheet</title>
+  <meta name="description" content="SQL interview notes: DDL, DML and DCL, constraints, all join types, GROUP BY and HAVING, subqueries, indexes and normalization from 1NF to 3NF.">
+</head>
+<body id="top">
+  <a href="#main-content">Skip to main content</a>
+
+  <header>
+    <p><strong>Java and SQL Interview Cheat Sheet</strong></p>
+    <nav aria-label="Site navigation">
+      <ul>
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="core-java.html">Core Java</a></li>
+        <li><a href="oop.html">OOP</a></li>
+        <li><a href="collections.html">Collections</a></li>
+        <li><a href="exceptions-threads.html">Exceptions &amp; Threads</a></li>
+        <li><a href="spring-boot.html">Spring Boot</a></li>
+        <li><a href="sql.html" aria-current="page">SQL</a></li>
+        <li><a href="interview-qa.html">Interview Q&amp;A</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <h1>SQL</h1>
+    <p><abbr title="Structured Query Language">SQL</abbr> is the standard language for working with relational databases. The examples use common SQL that works in most databases (MySQL, PostgreSQL, SQL Server, Oracle, SQLite). Where a database behaves differently, the text says so.</p>
+
+    <nav aria-label="On this page">
+      <h2>Contents</h2>
+      <ol>
+        <li><a href="#sql-categories">DDL, DML and DCL</a></li>
+        <li><a href="#constraints">Constraints</a></li>
+        <li><a href="#sample-data">Sample data used on this page</a></li>
+        <li><a href="#joins">All join types</a></li>
+        <li><a href="#group-by-having">GROUP BY and HAVING</a></li>
+        <li><a href="#where-vs-having">WHERE vs HAVING</a></li>
+        <li><a href="#subquery">Subqueries</a></li>
+        <li><a href="#indexes">Indexes</a></li>
+        <li><a href="#normalization">Normalization: 1NF to 3NF</a></li>
+      </ol>
+    </nav>
+
+    <section id="sql-categories">
+      <h2>DDL, DML and DCL</h2>
+      <p>SQL statements are grouped by what they do.</p>
+      <table>
+        <caption>Categories of SQL statements</caption>
+        <thead>
+          <tr>
+            <th scope="col">Category</th>
+            <th scope="col">Stands for</th>
+            <th scope="col">Purpose</th>
+            <th scope="col">Main commands</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row"><abbr title="Data Definition Language">DDL</abbr></th>
+            <td>Data Definition Language</td>
+            <td>Defines or changes the structure of the database (tables, indexes, views)</td>
+            <td><code>CREATE</code>, <code>ALTER</code>, <code>DROP</code>, <code>TRUNCATE</code></td>
+          </tr>
+          <tr>
+            <th scope="row"><abbr title="Data Manipulation Language">DML</abbr></th>
+            <td>Data Manipulation Language</td>
+            <td>Reads and changes the data inside tables</td>
+            <td><code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, and <code>SELECT</code> (some books list <code>SELECT</code> separately as DQL, Data Query Language)</td>
+          </tr>
+          <tr>
+            <th scope="row"><abbr title="Data Control Language">DCL</abbr></th>
+            <td>Data Control Language</td>
+            <td>Controls who may do what</td>
+            <td><code>GRANT</code>, <code>REVOKE</code></td>
+          </tr>
+          <tr>
+            <th scope="row"><abbr title="Transaction Control Language">TCL</abbr></th>
+            <td>Transaction Control Language</td>
+            <td>Groups statements into transactions</td>
+            <td><code>COMMIT</code>, <code>ROLLBACK</code>, <code>SAVEPOINT</code></td>
+          </tr>
+        </tbody>
+      </table>
+      <p>The statements below run in order. The <code>GRANT</code> and <code>REVOKE</code> lines assume a user or role named <code>analyst</code> already exists, and the exact <code>ALTER TABLE</code> syntax differs slightly between databases.</p>
+      <pre><code class="language-sql">-- DDL: structure
+CREATE TABLE projects (
+    project_id INT,
+    title      VARCHAR(100)
+);
+ALTER TABLE projects ADD budget DECIMAL(12,2);
+
+-- DML: data
+INSERT INTO projects (project_id, title) VALUES (1, 'Website');
+UPDATE projects SET title = 'New website' WHERE project_id = 1;
+SELECT * FROM projects;
+DELETE FROM projects WHERE project_id = 1;
+
+-- DCL: permissions
+GRANT SELECT ON projects TO analyst;
+REVOKE SELECT ON projects FROM analyst;
+
+-- DDL again: remove data, then the table itself
+TRUNCATE TABLE projects;
+DROP TABLE projects;</code></pre>
+      <table>
+        <caption>DELETE vs TRUNCATE vs DROP</caption>
+        <thead>
+          <tr>
+            <th scope="col">Command</th>
+            <th scope="col">Removes</th>
+            <th scope="col">WHERE allowed?</th>
+            <th scope="col">Table structure afterwards</th>
+            <th scope="col">Category</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row"><code>DELETE</code></th><td>Chosen rows, or all rows if there is no WHERE</td><td>Yes</td><td>Kept</td><td>DML</td></tr>
+          <tr><th scope="row"><code>TRUNCATE</code></th><td>All rows</td><td>No</td><td>Kept</td><td>Usually classed as DDL</td></tr>
+          <tr><th scope="row"><code>DROP</code></th><td>The whole table: rows, structure and indexes</td><td>No</td><td>Gone</td><td>DDL</td></tr>
+        </tbody>
+      </table>
+      <p>Whether <code>TRUNCATE</code> can be rolled back, and whether it resets auto-increment counters, depends on the database.</p>
+      <aside class="trap" aria-labelledby="trap-sql-categories">
+        <h3 id="trap-sql-categories">Common interview trap</h3>
+        <p><code>UPDATE</code> or <code>DELETE</code> without a <code>WHERE</code> clause changes or removes <em>every</em> row. Interviewers love asking what happens when you forget it. In practice, write the <code>WHERE</code> first, run it as a <code>SELECT</code> to preview the affected rows, and use a transaction so you can <code>ROLLBACK</code>.</p>
+      </aside>
+    </section>
+
+    <section id="constraints">
+      <h2>Constraints</h2>
+      <p>Constraints are rules the database enforces so bad data cannot get in.</p>
+      <table>
+        <caption>Common constraints</caption>
+        <thead>
+          <tr>
+            <th scope="col">Constraint</th>
+            <th scope="col">Rule</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row"><code>PRIMARY KEY</code></th><td>Identifies each row uniquely. Values must be unique and not <code>NULL</code>. A table has one primary key, which may span several columns.</td></tr>
+          <tr><th scope="row"><code>FOREIGN KEY</code></th><td>A value must match an existing key in the parent table (or be <code>NULL</code>). This is <em>referential integrity</em>. Options such as <code>ON DELETE CASCADE</code> or <code>ON DELETE SET NULL</code> decide what happens when a parent row is deleted.</td></tr>
+          <tr><th scope="row"><code>UNIQUE</code></th><td>No two rows may have the same value. A table can have several. How many <code>NULL</code> values are allowed depends on the database.</td></tr>
+          <tr><th scope="row"><code>NOT NULL</code></th><td>The column must always have a value.</td></tr>
+          <tr><th scope="row"><code>CHECK</code></th><td>The value must satisfy a condition, for example <code>salary &gt; 0</code>.</td></tr>
+          <tr><th scope="row"><code>DEFAULT</code></th><td>The value used when none is supplied.</td></tr>
+        </tbody>
+      </table>
+      <pre><code class="language-sql">CREATE TABLE departments (
+    dept_id   INT          PRIMARY KEY,
+    dept_name VARCHAR(50)  NOT NULL UNIQUE
+);
+
+CREATE TABLE employees (
+    emp_id    INT            PRIMARY KEY,
+    emp_name  VARCHAR(100)   NOT NULL,
+    dept_id   INT,
+    salary    DECIMAL(10,2)  DEFAULT 30000 CHECK (salary &gt; 0),
+    CONSTRAINT fk_employees_dept
+        FOREIGN KEY (dept_id) REFERENCES departments (dept_id)
+);
+
+-- Each of these is rejected by the database:
+INSERT INTO employees (emp_id, emp_name, dept_id, salary) VALUES (9, 'X', 99, 1000);    -- no department 99 (foreign key)
+INSERT INTO employees (emp_id, emp_name, dept_id, salary) VALUES (10, 'Y', 10, -5);     -- violates CHECK (salary &gt; 0)
+INSERT INTO employees (emp_id, emp_name, dept_id, salary) VALUES (1, 'Dup', 10, 1000);  -- duplicate primary key 1</code></pre>
+      <aside class="trap" aria-labelledby="trap-constraints">
+        <h3 id="trap-constraints">Common interview trap</h3>
+        <p>Primary key versus unique key. A primary key cannot be <code>NULL</code> and there is only one per table. A <code>UNIQUE</code> constraint can be added to many columns, and it usually allows <code>NULL</code> (how many depends on the database). Also, a foreign key column may itself be <code>NULL</code> unless you also declare it <code>NOT NULL</code>.</p>
+      </aside>
+    </section>
+
+    <section id="sample-data">
+      <h2>Sample data used on this page</h2>
+      <p>The examples below use the <code>departments</code> and <code>employees</code> tables created above, filled like this. Sana has no department (her <code>dept_id</code> is <code>NULL</code>) and Finance has no employees. Those two edge cases make the join results interesting.</p>
+      <pre><code class="language-sql">INSERT INTO departments (dept_id, dept_name) VALUES (10, 'HR');
+INSERT INTO departments (dept_id, dept_name) VALUES (20, 'IT');
+INSERT INTO departments (dept_id, dept_name) VALUES (30, 'Finance');
+
+INSERT INTO employees (emp_id, emp_name, dept_id, salary) VALUES (1, 'Asha',  10,   50000);
+INSERT INTO employees (emp_id, emp_name, dept_id, salary) VALUES (2, 'Ravi',  20,   60000);
+INSERT INTO employees (emp_id, emp_name, dept_id, salary) VALUES (3, 'Meena', 20,   70000);
+INSERT INTO employees (emp_id, emp_name, dept_id, salary) VALUES (4, 'Kiran', 10,   40000);
+INSERT INTO employees (emp_id, emp_name, dept_id, salary) VALUES (5, 'Sana',  NULL, 80000);</code></pre>
+      <table>
+        <caption>departments</caption>
+        <thead>
+          <tr><th scope="col">dept_id</th><th scope="col">dept_name</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>10</td><td>HR</td></tr>
+          <tr><td>20</td><td>IT</td></tr>
+          <tr><td>30</td><td>Finance</td></tr>
+        </tbody>
+      </table>
+      <table>
+        <caption>employees</caption>
+        <thead>
+          <tr><th scope="col">emp_id</th><th scope="col">emp_name</th><th scope="col">dept_id</th><th scope="col">salary</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>Asha</td><td>10</td><td>50000</td></tr>
+          <tr><td>2</td><td>Ravi</td><td>20</td><td>60000</td></tr>
+          <tr><td>3</td><td>Meena</td><td>20</td><td>70000</td></tr>
+          <tr><td>4</td><td>Kiran</td><td>10</td><td>40000</td></tr>
+          <tr><td>5</td><td>Sana</td><td>NULL</td><td>80000</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="joins">
+      <h2>All join types</h2>
+      <p>A join combines rows from two tables. The <code>ON</code> condition says how rows are matched. Row order in the results below is not guaranteed unless you add <code>ORDER BY</code>.</p>
+      <table>
+        <caption>Join types at a glance</caption>
+        <thead>
+          <tr>
+            <th scope="col">Join</th>
+            <th scope="col">Returns</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row"><code>INNER JOIN</code></th><td>Only rows that have a match in both tables</td></tr>
+          <tr><th scope="row"><code>LEFT JOIN</code></th><td>All rows from the left table, plus matching right rows (<code>NULL</code> where there is no match)</td></tr>
+          <tr><th scope="row"><code>RIGHT JOIN</code></th><td>All rows from the right table, plus matching left rows (<code>NULL</code> where there is no match)</td></tr>
+          <tr><th scope="row"><code>FULL OUTER JOIN</code></th><td>All rows from both tables, matched where possible</td></tr>
+          <tr><th scope="row"><code>CROSS JOIN</code></th><td>Every row of one table paired with every row of the other</td></tr>
+          <tr><th scope="row">Self join</th><td>A table joined to itself, using two aliases</td></tr>
+        </tbody>
+      </table>
+      <p><code>OUTER</code> is optional: <code>LEFT JOIN</code> and <code>LEFT OUTER JOIN</code> mean the same thing.</p>
+
+      <article>
+        <h3>INNER JOIN</h3>
+        <p>Keeps only employees that have a department. Sana (no department) and Finance (no employees) both disappear.</p>
+        <pre><code class="language-sql">SELECT e.emp_name, d.dept_name
+FROM employees e
+INNER JOIN departments d ON e.dept_id = d.dept_id;</code></pre>
+        <table>
+          <caption>INNER JOIN result</caption>
+          <thead><tr><th scope="col">emp_name</th><th scope="col">dept_name</th></tr></thead>
+          <tbody>
+            <tr><td>Asha</td><td>HR</td></tr>
+            <tr><td>Ravi</td><td>IT</td></tr>
+            <tr><td>Meena</td><td>IT</td></tr>
+            <tr><td>Kiran</td><td>HR</td></tr>
+          </tbody>
+        </table>
+      </article>
+
+      <article>
+        <h3>LEFT JOIN</h3>
+        <p>Keeps every employee. Sana is kept, with <code>NULL</code> for the department.</p>
+        <pre><code class="language-sql">SELECT e.emp_name, d.dept_name
+FROM employees e
+LEFT JOIN departments d ON e.dept_id = d.dept_id;</code></pre>
+        <table>
+          <caption>LEFT JOIN result</caption>
+          <thead><tr><th scope="col">emp_name</th><th scope="col">dept_name</th></tr></thead>
+          <tbody>
+            <tr><td>Asha</td><td>HR</td></tr>
+            <tr><td>Ravi</td><td>IT</td></tr>
+            <tr><td>Meena</td><td>IT</td></tr>
+            <tr><td>Kiran</td><td>HR</td></tr>
+            <tr><td>Sana</td><td>NULL</td></tr>
+          </tbody>
+        </table>
+      </article>
+
+      <article>
+        <h3>RIGHT JOIN</h3>
+        <p>Keeps every department. Finance is kept, with <code>NULL</code> for the employee. (A <code>RIGHT JOIN</code> is a <code>LEFT JOIN</code> with the tables swapped.)</p>
+        <pre><code class="language-sql">SELECT e.emp_name, d.dept_name
+FROM employees e
+RIGHT JOIN departments d ON e.dept_id = d.dept_id;</code></pre>
+        <table>
+          <caption>RIGHT JOIN result</caption>
+          <thead><tr><th scope="col">emp_name</th><th scope="col">dept_name</th></tr></thead>
+          <tbody>
+            <tr><td>Asha</td><td>HR</td></tr>
+            <tr><td>Ravi</td><td>IT</td></tr>
+            <tr><td>Meena</td><td>IT</td></tr>
+            <tr><td>Kiran</td><td>HR</td></tr>
+            <tr><td>NULL</td><td>Finance</td></tr>
+          </tbody>
+        </table>
+      </article>
+
+      <article>
+        <h3>FULL OUTER JOIN</h3>
+        <p>Keeps everything from both sides: Sana with no department <em>and</em> Finance with no employees. MySQL does not support <code>FULL OUTER JOIN</code>; there you combine a <code>LEFT JOIN</code> and a <code>RIGHT JOIN</code> with <code>UNION</code>.</p>
+        <pre><code class="language-sql">SELECT e.emp_name, d.dept_name
+FROM employees e
+FULL OUTER JOIN departments d ON e.dept_id = d.dept_id;
+
+-- MySQL workaround:
+SELECT e.emp_name, d.dept_name
+FROM employees e LEFT JOIN departments d ON e.dept_id = d.dept_id
+UNION
+SELECT e.emp_name, d.dept_name
+FROM employees e RIGHT JOIN departments d ON e.dept_id = d.dept_id;</code></pre>
+        <table>
+          <caption>FULL OUTER JOIN result</caption>
+          <thead><tr><th scope="col">emp_name</th><th scope="col">dept_name</th></tr></thead>
+          <tbody>
+            <tr><td>Asha</td><td>HR</td></tr>
+            <tr><td>Ravi</td><td>IT</td></tr>
+            <tr><td>Meena</td><td>IT</td></tr>
+            <tr><td>Kiran</td><td>HR</td></tr>
+            <tr><td>Sana</td><td>NULL</td></tr>
+            <tr><td>NULL</td><td>Finance</td></tr>
+          </tbody>
+        </table>
+      </article>
+
+      <article>
+        <h3>CROSS JOIN</h3>
+        <p>Pairs every row with every row, with no <code>ON</code> condition. Two sizes times two colours gives 4 rows (rows &times; rows).</p>
+        <pre><code class="language-sql">-- sizes(size_name): S, M        colors(color_name): Red, Blue
+SELECT s.size_name, c.color_name
+FROM sizes s
+CROSS JOIN colors c;</code></pre>
+        <table>
+          <caption>CROSS JOIN result</caption>
+          <thead><tr><th scope="col">size_name</th><th scope="col">color_name</th></tr></thead>
+          <tbody>
+            <tr><td>S</td><td>Red</td></tr>
+            <tr><td>S</td><td>Blue</td></tr>
+            <tr><td>M</td><td>Red</td></tr>
+            <tr><td>M</td><td>Blue</td></tr>
+          </tbody>
+        </table>
+      </article>
+
+      <article>
+        <h3>Self join</h3>
+        <p>A table joined to itself, using two aliases, for example to find each employee's manager. This example uses a separate table.</p>
+        <table>
+          <caption>staff (input data)</caption>
+          <thead><tr><th scope="col">emp_id</th><th scope="col">emp_name</th><th scope="col">manager_id</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Asha</td><td>NULL</td></tr>
+            <tr><td>2</td><td>Ravi</td><td>1</td></tr>
+            <tr><td>3</td><td>Meena</td><td>1</td></tr>
+            <tr><td>4</td><td>Kiran</td><td>2</td></tr>
+          </tbody>
+        </table>
+        <pre><code class="language-sql">SELECT e.emp_name AS employee, m.emp_name AS manager
+FROM staff e
+LEFT JOIN staff m ON e.manager_id = m.emp_id;</code></pre>
+        <table>
+          <caption>Self join result</caption>
+          <thead><tr><th scope="col">employee</th><th scope="col">manager</th></tr></thead>
+          <tbody>
+            <tr><td>Asha</td><td>NULL</td></tr>
+            <tr><td>Ravi</td><td>Asha</td></tr>
+            <tr><td>Meena</td><td>Asha</td></tr>
+            <tr><td>Kiran</td><td>Ravi</td></tr>
+          </tbody>
+        </table>
+      </article>
+
+      <aside class="trap" aria-labelledby="trap-joins">
+        <h3 id="trap-joins">Common interview trap</h3>
+        <p>A <code>WHERE</code> condition on the right-hand table silently turns a <code>LEFT JOIN</code> into an <code>INNER JOIN</code>, because rows with <code>NULL</code> on the right fail the test:</p>
+        <pre><code class="language-sql">-- Returns only Ravi and Meena: Sana (NULL department) is filtered out
+SELECT e.emp_name, d.dept_name
+FROM employees e
+LEFT JOIN departments d ON e.dept_id = d.dept_id
+WHERE d.dept_name = 'IT';
+
+-- Put the condition in ON to keep all 5 employees (dept_name is IT only for Ravi and Meena)
+SELECT e.emp_name, d.dept_name
+FROM employees e
+LEFT JOIN departments d ON e.dept_id = d.dept_id AND d.dept_name = 'IT';</code></pre>
+        <p>Also remember that <code>NULL = NULL</code> is not true in SQL, so rows whose join column is <code>NULL</code> never match anything in an <code>ON</code> comparison.</p>
+      </aside>
+    </section>
+
+    <section id="group-by-having">
+      <h2>GROUP BY and HAVING</h2>
+      <p><code>GROUP BY</code> collects rows that share the same value into groups, and aggregate functions (<code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>) then produce one result per group. <code>HAVING</code> filters the groups after they have been formed. Aggregate functions ignore <code>NULL</code> values, except <code>COUNT(*)</code>, which counts rows.</p>
+      <pre><code class="language-sql">SELECT d.dept_name,
+       COUNT(*)      AS headcount,
+       AVG(e.salary) AS avg_salary
+FROM employees e
+INNER JOIN departments d ON e.dept_id = d.dept_id
+GROUP BY d.dept_name
+ORDER BY d.dept_name;</code></pre>
+      <table>
+        <caption>Result: one row per department (values may show extra decimals in some databases)</caption>
+        <thead><tr><th scope="col">dept_name</th><th scope="col">headcount</th><th scope="col">avg_salary</th></tr></thead>
+        <tbody>
+          <tr><td>HR</td><td>2</td><td>45000</td></tr>
+          <tr><td>IT</td><td>2</td><td>65000</td></tr>
+        </tbody>
+      </table>
+      <p>Now keep only the groups whose average salary is above 60000 by adding <code>HAVING</code>:</p>
+      <pre><code class="language-sql">SELECT d.dept_name,
+       COUNT(*)      AS headcount,
+       AVG(e.salary) AS avg_salary
+FROM employees e
+INNER JOIN departments d ON e.dept_id = d.dept_id
+GROUP BY d.dept_name
+HAVING AVG(e.salary) &gt; 60000;</code></pre>
+      <table>
+        <caption>Result after HAVING</caption>
+        <thead><tr><th scope="col">dept_name</th><th scope="col">headcount</th><th scope="col">avg_salary</th></tr></thead>
+        <tbody>
+          <tr><td>IT</td><td>2</td><td>65000</td></tr>
+        </tbody>
+      </table>
+      <p><code>COUNT(*)</code> counts rows, while <code>COUNT(column)</code> counts only rows where that column is not <code>NULL</code>:</p>
+      <pre><code class="language-sql">SELECT COUNT(*) AS count_all, COUNT(dept_id) AS count_dept
+FROM employees;</code></pre>
+      <table>
+        <caption>Result</caption>
+        <thead><tr><th scope="col">count_all</th><th scope="col">count_dept</th></tr></thead>
+        <tbody>
+          <tr><td>5</td><td>4</td></tr>
+        </tbody>
+      </table>
+      <aside class="trap" aria-labelledby="trap-group">
+        <h3 id="trap-group">Common interview trap</h3>
+        <p>Every column in the <code>SELECT</code> list that is not inside an aggregate function must appear in <code>GROUP BY</code>; otherwise standard SQL (and most databases) report an error. Some databases can be configured to be lenient and return an arbitrary value, which hides the bug. Also, <code>GROUP BY</code> puts all <code>NULL</code> values into one group.</p>
+      </aside>
+    </section>
+
+    <section id="where-vs-having">
+      <h2>WHERE vs HAVING</h2>
+      <p>Both filter, but at different moments. <code>WHERE</code> filters individual <em>rows</em> before any grouping. <code>HAVING</code> filters whole <em>groups</em> after grouping and aggregation, so only <code>HAVING</code> can use aggregate functions.</p>
+      <table>
+        <caption>WHERE compared with HAVING</caption>
+        <thead>
+          <tr>
+            <th scope="col"></th>
+            <th scope="col"><code>WHERE</code></th>
+            <th scope="col"><code>HAVING</code></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Filters</th><td>Individual rows</td><td>Groups</td></tr>
+          <tr><th scope="row">Runs</th><td>Before <code>GROUP BY</code></td><td>After <code>GROUP BY</code></td></tr>
+          <tr><th scope="row">Aggregate functions allowed?</th><td>No</td><td>Yes</td></tr>
+          <tr><th scope="row">Needs <code>GROUP BY</code>?</th><td>No</td><td>Normally yes</td></tr>
+        </tbody>
+      </table>
+      <p>Logical order in which the parts of a query are processed:</p>
+      <ol>
+        <li><code>FROM</code> and <code>JOIN</code></li>
+        <li><code>WHERE</code></li>
+        <li><code>GROUP BY</code></li>
+        <li><code>HAVING</code></li>
+        <li><code>SELECT</code> (including <code>DISTINCT</code>)</li>
+        <li><code>ORDER BY</code></li>
+        <li>Row limiting (<code>LIMIT</code>, <code>TOP</code>, <code>FETCH</code>, depending on the database)</li>
+      </ol>
+      <p>One query using both: first keep employees earning at least 45000 (rows), then group by department, then keep only departments with at least 2 of those employees (groups).</p>
+      <pre><code class="language-sql">SELECT d.dept_name,
+       COUNT(*)      AS headcount,
+       AVG(e.salary) AS avg_salary
+FROM employees e
+JOIN departments d ON e.dept_id = d.dept_id
+WHERE e.salary &gt;= 45000      -- filters ROWS before grouping (drops Kiran)
+GROUP BY d.dept_name
+HAVING COUNT(*) &gt;= 2;        -- filters GROUPS after aggregation (drops HR, which now has 1)</code></pre>
+      <table>
+        <caption>Result</caption>
+        <thead><tr><th scope="col">dept_name</th><th scope="col">headcount</th><th scope="col">avg_salary</th></tr></thead>
+        <tbody>
+          <tr><td>IT</td><td>2</td><td>65000</td></tr>
+        </tbody>
+      </table>
+      <aside class="trap" aria-labelledby="trap-where-having">
+        <h3 id="trap-where-having">Common interview trap</h3>
+        <p><code>WHERE COUNT(*) &gt; 1</code> is an error, because rows are filtered before the count exists. The reverse mistake is subtler: putting a plain row condition such as <code>salary &gt;= 45000</code> in <code>HAVING</code> may run on some databases but is unclear and can be less efficient. Filter rows in <code>WHERE</code> so fewer rows reach the grouping step.</p>
+      </aside>
+    </section>
+
+    <section id="subquery">
+      <h2>Subqueries</h2>
+      <p>A subquery is a query nested inside another query, written in parentheses. It can return a single value (a <em>scalar</em> subquery), a list of values (used with <code>IN</code>), a whole table (a <em>derived table</em> in <code>FROM</code>), or be used with <code>EXISTS</code>. A <em>correlated</em> subquery refers to the outer query's current row and is evaluated once per outer row, logically.</p>
+      <article>
+        <h3>Scalar subquery</h3>
+        <p>Employees who earn more than the company average. The average of all five salaries is 60000.</p>
+        <pre><code class="language-sql">SELECT emp_name, salary
+FROM employees
+WHERE salary &gt; (SELECT AVG(salary) FROM employees);</code></pre>
+        <table>
+          <caption>Result</caption>
+          <thead><tr><th scope="col">emp_name</th><th scope="col">salary</th></tr></thead>
+          <tbody>
+            <tr><td>Meena</td><td>70000</td></tr>
+            <tr><td>Sana</td><td>80000</td></tr>
+          </tbody>
+        </table>
+      </article>
+      <article>
+        <h3>IN with a subquery</h3>
+        <p>Employees who work in the IT department. The result is Ravi and Meena.</p>
+        <pre><code class="language-sql">SELECT emp_name
+FROM employees
+WHERE dept_id IN (SELECT dept_id FROM departments WHERE dept_name = 'IT');</code></pre>
+      </article>
+      <article>
+        <h3>Correlated subquery</h3>
+        <p>Employees who earn more than the average of <em>their own</em> department. HR averages 45000 and IT averages 65000. Sana is excluded because her department is <code>NULL</code>, so the comparison is never true.</p>
+        <pre><code class="language-sql">SELECT e.emp_name, e.salary
+FROM employees e
+WHERE e.salary &gt; (SELECT AVG(x.salary)
+                  FROM employees x
+                  WHERE x.dept_id = e.dept_id);</code></pre>
+        <table>
+          <caption>Result</caption>
+          <thead><tr><th scope="col">emp_name</th><th scope="col">salary</th></tr></thead>
+          <tbody>
+            <tr><td>Asha</td><td>50000</td></tr>
+            <tr><td>Meena</td><td>70000</td></tr>
+          </tbody>
+        </table>
+      </article>
+      <article>
+        <h3>EXISTS and NOT EXISTS</h3>
+        <p>Departments that have at least one employee: HR and IT. With <code>NOT EXISTS</code> instead, the result is Finance.</p>
+        <pre><code class="language-sql">SELECT d.dept_name
+FROM departments d
+WHERE EXISTS (SELECT 1 FROM employees e WHERE e.dept_id = d.dept_id);</code></pre>
+      </article>
+      <aside class="trap" aria-labelledby="trap-subquery">
+        <h3 id="trap-subquery">Common interview trap</h3>
+        <p><code>NOT IN</code> returns <em>no rows at all</em> if the subquery produces even one <code>NULL</code>. In our data, Sana's <code>dept_id</code> is <code>NULL</code>, so this query finds nothing even though Finance has no employees:</p>
+        <pre><code class="language-sql">-- Returns 0 rows because the subquery result contains a NULL
+SELECT dept_name FROM departments
+WHERE dept_id NOT IN (SELECT dept_id FROM employees);
+
+-- Fix 1: exclude NULLs in the subquery
+SELECT dept_name FROM departments
+WHERE dept_id NOT IN (SELECT dept_id FROM employees WHERE dept_id IS NOT NULL);
+
+-- Fix 2 (preferred): NOT EXISTS
+SELECT d.dept_name FROM departments d
+WHERE NOT EXISTS (SELECT 1 FROM employees e WHERE e.dept_id = d.dept_id);</code></pre>
+        <p>Both fixes return Finance.</p>
+      </aside>
+    </section>
+
+    <section id="indexes">
+      <h2>Indexes</h2>
+      <p>An index is a separate data structure (commonly a B-tree) that lets the database find rows by the indexed column(s) without scanning the whole table, much like a book's index. The cost: it takes extra storage, and every <code>INSERT</code>, <code>UPDATE</code> and <code>DELETE</code> must also update the index, so writes get slower. Primary key and unique constraints normally create an index automatically.</p>
+      <ul>
+        <li><strong>Composite index:</strong> covers several columns. Column order matters: an index on <code>(dept_id, salary)</code> can help queries that filter on <code>dept_id</code>, or on <code>dept_id</code> and <code>salary</code>, but usually not queries that filter only on <code>salary</code> (the "leftmost prefix" rule).</li>
+        <li><strong>Unique index:</strong> an index that also rejects duplicates.</li>
+        <li><strong>Clustered index:</strong> in some databases (for example SQL Server and MySQL's InnoDB engine) one special index determines the physical order of the rows, so a table can have only one. Terminology and details vary between databases.</li>
+        <li>Use your database's explain facility to see whether an index is actually used.</li>
+      </ul>
+      <pre><code class="language-sql">CREATE INDEX idx_employees_dept ON employees (dept_id);
+
+-- composite index: column order matters
+CREATE INDEX idx_employees_dept_salary ON employees (dept_id, salary);
+
+-- see the execution plan (EXPLAIN in MySQL and PostgreSQL; other databases use their own tools)
+EXPLAIN SELECT * FROM employees WHERE dept_id = 20;
+
+-- removing an index: MySQL and SQL Server form (PostgreSQL and Oracle: DROP INDEX idx_employees_dept;)
+DROP INDEX idx_employees_dept ON employees;</code></pre>
+      <aside class="trap" aria-labelledby="trap-index">
+        <h3 id="trap-index">Common interview trap</h3>
+        <p>"More indexes always means faster" is wrong: each extra index slows writes and uses space. Also, an index is typically not used when you wrap the column in a function, such as <code>WHERE UPPER(emp_name) = 'ASHA'</code>, or when a <code>LIKE</code> pattern starts with a wildcard, such as <code>LIKE '%sha'</code>.</p>
+      </aside>
+    </section>
+
+    <section id="normalization">
+      <h2>Normalization: 1NF to 3NF</h2>
+      <p>Normalization organises tables to reduce duplicated data and avoid update, insert and delete problems. Each normal form builds on the one before it. A memorable summary: every non-key column should depend on <em>the key</em> (1NF), <em>the whole key</em> (2NF), and <em>nothing but the key</em> (3NF).</p>
+
+      <article>
+        <h3>First normal form (1NF)</h3>
+        <p>Every cell holds a single (atomic) value, there are no repeating groups, and each row is identifiable by a key. The table below breaks the rule because <code>courses</code> holds a list.</p>
+        <table>
+          <caption>Not in 1NF</caption>
+          <thead><tr><th scope="col">student_id</th><th scope="col">student_name</th><th scope="col">courses</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Asha</td><td>Java, SQL</td></tr>
+            <tr><td>2</td><td>Ravi</td><td>SQL</td></tr>
+          </tbody>
+        </table>
+        <p>Fix: one row per student and course, with the key <code>(student_id, course)</code>.</p>
+        <table>
+          <caption>In 1NF</caption>
+          <thead><tr><th scope="col">student_id</th><th scope="col">course</th><th scope="col">student_name</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Java</td><td>Asha</td></tr>
+            <tr><td>1</td><td>SQL</td><td>Asha</td></tr>
+            <tr><td>2</td><td>SQL</td><td>Ravi</td></tr>
+          </tbody>
+        </table>
+      </article>
+
+      <article>
+        <h3>Second normal form (2NF)</h3>
+        <p>The table is in 1NF and no non-key column depends on <em>only part</em> of a composite key. Here the key is <code>(student_id, course)</code>, but <code>student_name</code> depends on <code>student_id</code> alone, so Asha's name is repeated.</p>
+        <table>
+          <caption>Not in 2NF: enrollments</caption>
+          <thead><tr><th scope="col">student_id</th><th scope="col">course</th><th scope="col">student_name</th><th scope="col">grade</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Java</td><td>Asha</td><td>A</td></tr>
+            <tr><td>1</td><td>SQL</td><td>Asha</td><td>B</td></tr>
+            <tr><td>2</td><td>SQL</td><td>Ravi</td><td>A</td></tr>
+          </tbody>
+        </table>
+        <p>Fix: move the partly dependent column into its own table.</p>
+        <table>
+          <caption>students (2NF)</caption>
+          <thead><tr><th scope="col">student_id</th><th scope="col">student_name</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Asha</td></tr>
+            <tr><td>2</td><td>Ravi</td></tr>
+          </tbody>
+        </table>
+        <table>
+          <caption>enrollments (2NF)</caption>
+          <thead><tr><th scope="col">student_id</th><th scope="col">course</th><th scope="col">grade</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Java</td><td>A</td></tr>
+            <tr><td>1</td><td>SQL</td><td>B</td></tr>
+            <tr><td>2</td><td>SQL</td><td>A</td></tr>
+          </tbody>
+        </table>
+        <pre><code class="language-sql">-- Separate example: use a fresh database or rename the tables
+CREATE TABLE students (
+    student_id   INT PRIMARY KEY,
+    student_name VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE enrollments (
+    student_id INT,
+    course     VARCHAR(50),
+    grade      CHAR(1),
+    PRIMARY KEY (student_id, course),
+    FOREIGN KEY (student_id) REFERENCES students (student_id)
+);</code></pre>
+      </article>
+
+      <article>
+        <h3>Third normal form (3NF)</h3>
+        <p>The table is in 2NF and no non-key column depends on another non-key column (no <em>transitive dependency</em>). Here <code>dept_name</code> depends on <code>dept_id</code>, which is not the key, so the department name is repeated for every student in it.</p>
+        <table>
+          <caption>Not in 3NF: students</caption>
+          <thead><tr><th scope="col">student_id</th><th scope="col">student_name</th><th scope="col">dept_id</th><th scope="col">dept_name</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Asha</td><td>10</td><td>HR</td></tr>
+            <tr><td>2</td><td>Ravi</td><td>20</td><td>IT</td></tr>
+            <tr><td>3</td><td>Meena</td><td>20</td><td>IT</td></tr>
+          </tbody>
+        </table>
+        <p>Fix: store each department once and keep only its id in <code>students</code>.</p>
+        <table>
+          <caption>students (3NF)</caption>
+          <thead><tr><th scope="col">student_id</th><th scope="col">student_name</th><th scope="col">dept_id</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Asha</td><td>10</td></tr>
+            <tr><td>2</td><td>Ravi</td><td>20</td></tr>
+            <tr><td>3</td><td>Meena</td><td>20</td></tr>
+          </tbody>
+        </table>
+        <table>
+          <caption>departments (3NF)</caption>
+          <thead><tr><th scope="col">dept_id</th><th scope="col">dept_name</th></tr></thead>
+          <tbody>
+            <tr><td>10</td><td>HR</td></tr>
+            <tr><td>20</td><td>IT</td></tr>
+          </tbody>
+        </table>
+      </article>
+
+      <p>Higher forms such as BCNF exist but are not covered here. <em>Denormalization</em> means deliberately adding some duplication back, usually to make reads faster in reporting systems, accepting extra work to keep the copies consistent.</p>
+      <aside class="trap" aria-labelledby="trap-normalization">
+        <h3 id="trap-normalization">Common interview trap</h3>
+        <p>2NF only matters when the primary key is <em>composite</em>. If the key is a single column, a table in 1NF is automatically in 2NF. Also, "more normalized is always better" is not true: heavy normalization means more joins, which is why some read-heavy systems denormalize on purpose.</p>
+      </aside>
+    </section>
+
+    <nav aria-label="Previous and next page">
+      <ul>
+        <li>Previous: <a href="spring-boot.html">Spring Boot</a></li>
+        <li>Next: <a href="interview-qa.html">Interview Q&amp;A</a></li>
+      </ul>
+    </nav>
+  </main>
+
+  <footer>
+    <p>Java and SQL Interview Cheat Sheet &middot; <a href="#top">Back to top</a></p>
+  </footer>
+</body>
+</html>
